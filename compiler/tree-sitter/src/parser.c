@@ -7,14 +7,14 @@
 #endif
 
 #define LANGUAGE_VERSION 15
-#define STATE_COUNT 6
-#define LARGE_STATE_COUNT 2
-#define SYMBOL_COUNT 10
+#define STATE_COUNT 7
+#define LARGE_STATE_COUNT 6
+#define SYMBOL_COUNT 11
 #define ALIAS_COUNT 0
 #define TOKEN_COUNT 7
 #define EXTERNAL_TOKEN_COUNT 0
 #define FIELD_COUNT 0
-#define MAX_ALIAS_SEQUENCE_LENGTH 1
+#define MAX_ALIAS_SEQUENCE_LENGTH 2
 #define MAX_RESERVED_WORD_SET_SIZE 0
 #define PRODUCTION_ID_COUNT 1
 #define SUPERTYPE_COUNT 0
@@ -29,6 +29,7 @@ enum ts_symbol_identifiers {
   sym_source_file = 7,
   sym_integer_literal = 8,
   sym_float_literal = 9,
+  aux_sym_source_file_repeat1 = 10,
 };
 
 static const char * const ts_symbol_names[] = {
@@ -42,6 +43,7 @@ static const char * const ts_symbol_names[] = {
   [sym_source_file] = "source_file",
   [sym_integer_literal] = "integer_literal",
   [sym_float_literal] = "float_literal",
+  [aux_sym_source_file_repeat1] = "source_file_repeat1",
 };
 
 static const TSSymbol ts_symbol_map[] = {
@@ -55,6 +57,7 @@ static const TSSymbol ts_symbol_map[] = {
   [sym_source_file] = sym_source_file,
   [sym_integer_literal] = sym_integer_literal,
   [sym_float_literal] = sym_float_literal,
+  [aux_sym_source_file_repeat1] = aux_sym_source_file_repeat1,
 };
 
 static const TSSymbolMetadata ts_symbol_metadata[] = {
@@ -98,6 +101,10 @@ static const TSSymbolMetadata ts_symbol_metadata[] = {
     .visible = true,
     .named = true,
   },
+  [aux_sym_source_file_repeat1] = {
+    .visible = false,
+    .named = false,
+  },
 };
 
 static const TSSymbol ts_alias_sequences[PRODUCTION_ID_COUNT][MAX_ALIAS_SEQUENCE_LENGTH] = {
@@ -115,6 +122,7 @@ static const TSStateId ts_primary_state_ids[STATE_COUNT] = {
   [3] = 3,
   [4] = 4,
   [5] = 5,
+  [6] = 6,
 };
 
 static bool ts_lex(TSLexer *lexer, TSStateId state) {
@@ -216,6 +224,7 @@ static const TSLexerMode ts_lex_modes[STATE_COUNT] = {
   [3] = {.lex_state = 0},
   [4] = {.lex_state = 0},
   [5] = {.lex_state = 0},
+  [6] = {.lex_state = 0},
 };
 
 static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
@@ -229,51 +238,91 @@ static const uint16_t ts_parse_table[LARGE_STATE_COUNT][SYMBOL_COUNT] = {
     [sym__float_number_exp] = ACTIONS(1),
   },
   [STATE(1)] = {
-    [sym_source_file] = STATE(4),
-    [sym_integer_literal] = STATE(5),
-    [sym_float_literal] = STATE(5),
-    [sym__decimal_number] = ACTIONS(3),
-    [sym__hexadecimal_number] = ACTIONS(5),
-    [sym__octal_number] = ACTIONS(5),
-    [sym__binary_number] = ACTIONS(5),
-    [sym__float_number] = ACTIONS(7),
-    [sym__float_number_exp] = ACTIONS(9),
+    [sym_source_file] = STATE(6),
+    [sym_integer_literal] = STATE(2),
+    [sym_float_literal] = STATE(2),
+    [aux_sym_source_file_repeat1] = STATE(2),
+    [ts_builtin_sym_end] = ACTIONS(3),
+    [sym__decimal_number] = ACTIONS(5),
+    [sym__hexadecimal_number] = ACTIONS(7),
+    [sym__octal_number] = ACTIONS(7),
+    [sym__binary_number] = ACTIONS(7),
+    [sym__float_number] = ACTIONS(9),
+    [sym__float_number_exp] = ACTIONS(11),
+  },
+  [STATE(2)] = {
+    [sym_integer_literal] = STATE(3),
+    [sym_float_literal] = STATE(3),
+    [aux_sym_source_file_repeat1] = STATE(3),
+    [ts_builtin_sym_end] = ACTIONS(13),
+    [sym__decimal_number] = ACTIONS(5),
+    [sym__hexadecimal_number] = ACTIONS(7),
+    [sym__octal_number] = ACTIONS(7),
+    [sym__binary_number] = ACTIONS(7),
+    [sym__float_number] = ACTIONS(9),
+    [sym__float_number_exp] = ACTIONS(11),
+  },
+  [STATE(3)] = {
+    [sym_integer_literal] = STATE(3),
+    [sym_float_literal] = STATE(3),
+    [aux_sym_source_file_repeat1] = STATE(3),
+    [ts_builtin_sym_end] = ACTIONS(15),
+    [sym__decimal_number] = ACTIONS(17),
+    [sym__hexadecimal_number] = ACTIONS(20),
+    [sym__octal_number] = ACTIONS(20),
+    [sym__binary_number] = ACTIONS(20),
+    [sym__float_number] = ACTIONS(23),
+    [sym__float_number_exp] = ACTIONS(26),
+  },
+  [STATE(4)] = {
+    [ts_builtin_sym_end] = ACTIONS(29),
+    [sym__decimal_number] = ACTIONS(31),
+    [sym__hexadecimal_number] = ACTIONS(29),
+    [sym__octal_number] = ACTIONS(29),
+    [sym__binary_number] = ACTIONS(29),
+    [sym__float_number] = ACTIONS(31),
+    [sym__float_number_exp] = ACTIONS(29),
+  },
+  [STATE(5)] = {
+    [ts_builtin_sym_end] = ACTIONS(33),
+    [sym__decimal_number] = ACTIONS(35),
+    [sym__hexadecimal_number] = ACTIONS(33),
+    [sym__octal_number] = ACTIONS(33),
+    [sym__binary_number] = ACTIONS(33),
+    [sym__float_number] = ACTIONS(35),
+    [sym__float_number_exp] = ACTIONS(33),
   },
 };
 
 static const uint16_t ts_small_parse_table[] = {
   [0] = 1,
-    ACTIONS(11), 1,
-      ts_builtin_sym_end,
-  [4] = 1,
-    ACTIONS(13), 1,
-      ts_builtin_sym_end,
-  [8] = 1,
-    ACTIONS(15), 1,
-      ts_builtin_sym_end,
-  [12] = 1,
-    ACTIONS(17), 1,
+    ACTIONS(37), 1,
       ts_builtin_sym_end,
 };
 
 static const uint32_t ts_small_parse_table_map[] = {
-  [SMALL_STATE(2)] = 0,
-  [SMALL_STATE(3)] = 4,
-  [SMALL_STATE(4)] = 8,
-  [SMALL_STATE(5)] = 12,
+  [SMALL_STATE(6)] = 0,
 };
 
 static const TSParseActionEntry ts_parse_actions[] = {
   [0] = {.entry = {.count = 0, .reusable = false}},
   [1] = {.entry = {.count = 1, .reusable = false}}, RECOVER(),
-  [3] = {.entry = {.count = 1, .reusable = false}}, SHIFT(2),
-  [5] = {.entry = {.count = 1, .reusable = true}}, SHIFT(2),
-  [7] = {.entry = {.count = 1, .reusable = false}}, SHIFT(3),
-  [9] = {.entry = {.count = 1, .reusable = true}}, SHIFT(3),
-  [11] = {.entry = {.count = 1, .reusable = true}}, REDUCE(sym_integer_literal, 1, 0, 0),
-  [13] = {.entry = {.count = 1, .reusable = true}}, REDUCE(sym_float_literal, 1, 0, 0),
-  [15] = {.entry = {.count = 1, .reusable = true}},  ACCEPT_INPUT(),
-  [17] = {.entry = {.count = 1, .reusable = true}}, REDUCE(sym_source_file, 1, 0, 0),
+  [3] = {.entry = {.count = 1, .reusable = true}}, REDUCE(sym_source_file, 0, 0, 0),
+  [5] = {.entry = {.count = 1, .reusable = false}}, SHIFT(4),
+  [7] = {.entry = {.count = 1, .reusable = true}}, SHIFT(4),
+  [9] = {.entry = {.count = 1, .reusable = false}}, SHIFT(5),
+  [11] = {.entry = {.count = 1, .reusable = true}}, SHIFT(5),
+  [13] = {.entry = {.count = 1, .reusable = true}}, REDUCE(sym_source_file, 1, 0, 0),
+  [15] = {.entry = {.count = 1, .reusable = true}}, REDUCE(aux_sym_source_file_repeat1, 2, 0, 0),
+  [17] = {.entry = {.count = 2, .reusable = false}}, REDUCE(aux_sym_source_file_repeat1, 2, 0, 0), SHIFT_REPEAT(4),
+  [20] = {.entry = {.count = 2, .reusable = true}}, REDUCE(aux_sym_source_file_repeat1, 2, 0, 0), SHIFT_REPEAT(4),
+  [23] = {.entry = {.count = 2, .reusable = false}}, REDUCE(aux_sym_source_file_repeat1, 2, 0, 0), SHIFT_REPEAT(5),
+  [26] = {.entry = {.count = 2, .reusable = true}}, REDUCE(aux_sym_source_file_repeat1, 2, 0, 0), SHIFT_REPEAT(5),
+  [29] = {.entry = {.count = 1, .reusable = true}}, REDUCE(sym_integer_literal, 1, 0, 0),
+  [31] = {.entry = {.count = 1, .reusable = false}}, REDUCE(sym_integer_literal, 1, 0, 0),
+  [33] = {.entry = {.count = 1, .reusable = true}}, REDUCE(sym_float_literal, 1, 0, 0),
+  [35] = {.entry = {.count = 1, .reusable = false}}, REDUCE(sym_float_literal, 1, 0, 0),
+  [37] = {.entry = {.count = 1, .reusable = true}},  ACCEPT_INPUT(),
 };
 
 #ifdef __cplusplus

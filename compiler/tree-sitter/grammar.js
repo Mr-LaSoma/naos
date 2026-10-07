@@ -43,10 +43,10 @@ export default grammar({
 
   rules: {
     // TODO: add the actual grammar rules
-    source_file: $ => choice(
+    source_file: $ => repeat(choice(
       $.integer_literal,
       $.float_literal
-    ),
+    )),
 
 
     ...RULE_LITERALS,
