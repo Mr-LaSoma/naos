@@ -1,0 +1,41 @@
+{
+  "$schema": "https://tree-sitter.github.io/tree-sitter/assets/schemas/config.schema.json",
+  "grammars": [
+    {
+      "name": "naos",
+      "camelcase": "Naos",
+      "title": "Naos",
+      "scope": "source.naos",
+      "file-types": [
+        "ns"
+      ],
+      "injection-regex": "^naos$",
+      "class-name": "TreeSitterNaos"
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "license": "MIT",
+    "description": "Naos grammar for tree-sitter",
+    "authors": [
+      {
+        "name": "Federico-Giuliani Lavinia-Valentini",
+        "url": ""
+      }
+    ],
+    "links": {
+      "repository": "https://github.com/tree-sitter/tree-sitter-naos",
+      "funding": ""
+    }
+  },
+  "bindings": {
+    "c": true,
+    "go": true,
+    "java": false,
+    "node": false,
+    "python": false,
+    "rust": false,
+    "swift": false,
+    "zig": false
+  }
+}

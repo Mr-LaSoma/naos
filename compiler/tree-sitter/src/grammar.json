@@ -1,0 +1,89 @@
+{
+  "$schema": "https://tree-sitter.github.io/tree-sitter/assets/schemas/grammar.schema.json",
+  "name": "naos",
+  "rules": {
+    "source_file": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "integer_literal"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "float_literal"
+        }
+      ]
+    },
+    "_decimal_number": {
+      "type": "PATTERN",
+      "value": "(?:0|[1-9](?:_?[0-9])*)"
+    },
+    "_hexadecimal_number": {
+      "type": "PATTERN",
+      "value": "0x[0-9a-fA-F](?:_?[0-9a-fA-F])*"
+    },
+    "_octal_number": {
+      "type": "PATTERN",
+      "value": "0o[0-7](?:_?[0-7])*"
+    },
+    "_binary_number": {
+      "type": "PATTERN",
+      "value": "0b[01](?:_?[01])*"
+    },
+    "integer_literal": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_hexadecimal_number"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_octal_number"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_binary_number"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_decimal_number"
+        }
+      ]
+    },
+    "_float_number": {
+      "type": "PATTERN",
+      "value": "(?:0|[1-9](?:_?[0-9])*)\\.[0-9](?:_?[0-9])*"
+    },
+    "_float_number_exp": {
+      "type": "PATTERN",
+      "value": "(?:(?:0|[1-9](?:_?[0-9])*)|(?:0|[1-9](?:_?[0-9])*)\\.[0-9](?:_?[0-9])*)[eE][+-]?[0-9](?:_?[0-9])*"
+    },
+    "float_literal": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_float_number"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_float_number_exp"
+        }
+      ]
+    }
+  },
+  "extras": [
+    {
+      "type": "PATTERN",
+      "value": "\\s"
+    }
+  ],
+  "conflicts": [],
+  "precedences": [],
+  "externals": [],
+  "inline": [],
+  "supertypes": [],
+  "reserved": {}
+}
