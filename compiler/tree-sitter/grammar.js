@@ -39,6 +39,7 @@ len(stringa) <-
 import { RULE_LITERALS } from "./grammar/literals.js";
 import { RULE_DECLARATIONS } from "./grammar/declarations.js";
 import { RULE_TYPES } from "./grammar/types.js";
+import { RULE_EXPRESSIONS } from "./grammar/expressions.js"
 
 export default grammar({
   name: "naos",
@@ -50,6 +51,7 @@ export default grammar({
 
     ...RULE_LITERALS,
     ...RULE_TYPES,
+    ...RULE_EXPRESSIONS,
     ...RULE_DECLARATIONS,
   }
 });

@@ -181,7 +181,7 @@ export const RULE_LITERALS = {
 
     identifier: $ => token(REGEXP_IDENTIFIER),
 
-    _literals: $ => choice(
+    _literal: $ => choice(
         $.integer_literal, $.float_literal,
         $.identifier,
     ),
