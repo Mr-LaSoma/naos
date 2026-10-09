@@ -37,18 +37,19 @@ len(stringa) <-
 */
 
 import { RULE_LITERALS } from "./grammar/literals.js";
+import { RULE_DECLARATIONS } from "./grammar/declarations.js";
+import { RULE_TYPES } from "./grammar/types.js";
 
 export default grammar({
   name: "naos",
 
   rules: {
     // TODO: add the actual grammar rules
-    source_file: $ => repeat(choice(
-      $.integer_literal,
-      $.float_literal
-    )),
+    source_file: $ => repeat($._top_level_declaration),
 
 
     ...RULE_LITERALS,
+    ...RULE_TYPES,
+    ...RULE_DECLARATIONS,
   }
 });

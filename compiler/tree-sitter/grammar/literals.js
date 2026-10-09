@@ -143,6 +143,20 @@ const FLOAT_NUMBER_EXP                  = `(?:${DEC_NUMBER}|${FLOAT_NUMBER})[eE]
 export const REGEXP_FLOAT_NUMBER_EXP    = new RegExp(FLOAT_NUMBER_EXP)
 
 
+// +------------+
+// | Identifier |
+// +------------+
+
+/*
+ * @description RegExp string to parse an identifier
+ */
+const IDENTIFIER                = `[_a-zA-Z][_a-zA-Z0-9]*`
+
+/*
+ * @description RegExp to parse any identifier
+ */
+export const REGEXP_IDENTIFIER  = new RegExp(IDENTIFIER)
+
 // +-------+
 // | Rules |
 // +-------+
@@ -153,15 +167,22 @@ export const RULE_LITERALS = {
     _octal_number:       $ => REGEXP_OCTAL_NUMBER,
     _binary_number:      $ => REGEXP_BINARY_NUMBER,
 
-    integer_literal:    $ => choice(
+    integer_literal:    $ => token(choice(
         $._hexadecimal_number, $._octal_number,
         $._binary_number, $._decimal_number,
-    ),
+    )),
 
     _float_number:      $ => REGEXP_FLOAT_NUMBER,
     _float_number_exp:  $ => REGEXP_FLOAT_NUMBER_EXP,
 
-    float_literal:      $ => choice(
+    float_literal:      $ => token(choice(
         $._float_number, $._float_number_exp,
+    )),
+
+    identifier: $ => token(REGEXP_IDENTIFIER),
+
+    _literals: $ => choice(
+        $.integer_literal, $.float_literal,
+        $.identifier,
     ),
 }
