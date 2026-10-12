@@ -1,5 +1,5 @@
-import { KEYWORDS } from "keywords.js";
-import { separatedBy } from "./utils";
+import { KEYWORDS } from "./keywords.js";
+import { separatedBy } from "./utils.js";
 
 export const RULE_DECLARATIONS = {
 
@@ -22,7 +22,8 @@ export const RULE_DECLARATIONS = {
                 '=',
                 field("value", $._expression)
             ),
-        )
+        ),
+        ';'
     ),
 
     var_declaration: $ => seq(
@@ -47,17 +48,18 @@ export const RULE_DECLARATIONS = {
         '->',
         field("type", $._type),
         choice(
-            field("body", $.block),
+            //field("body", $.block),
             '---', // this will be checked in the parser (func definition)
         ),
     ),
 
     function_declaration_param_list: $ => seq(
         '(',
-        optional(separatedBy(field(
-            "parameter",
-            $.function_declaration_param,
-        ))),
+        optional(separatedBy(
+            field("parameter", $.function_declaration_param),
+            ',',
+            true,
+        )),
         ')',
     ),
 

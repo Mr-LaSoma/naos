@@ -167,17 +167,17 @@ export const RULE_LITERALS = {
     _octal_number:       $ => REGEXP_OCTAL_NUMBER,
     _binary_number:      $ => REGEXP_BINARY_NUMBER,
 
-    integer_literal:    $ => token(choice(
+    integer_literal:    $ => choice(
         $._hexadecimal_number, $._octal_number,
         $._binary_number, $._decimal_number,
-    )),
+    ),
 
     _float_number:      $ => REGEXP_FLOAT_NUMBER,
     _float_number_exp:  $ => REGEXP_FLOAT_NUMBER_EXP,
 
-    float_literal:      $ => token(choice(
+    float_literal:      $ => choice(
         $._float_number, $._float_number_exp,
-    )),
+    ),
 
     identifier: $ => token(REGEXP_IDENTIFIER),
 

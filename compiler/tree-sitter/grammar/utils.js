@@ -6,7 +6,7 @@ export function separatedBy(rule, sep, canTrail) {
             rule
         )),
         ...(canTrail ?
-            [optional(separator)] :
+            [optional(sep)] :
             []
         )
     )

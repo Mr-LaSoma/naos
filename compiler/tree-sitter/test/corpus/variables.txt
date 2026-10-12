@@ -1,0 +1,38 @@
+==============
+Variables Test
+==============
+
+var x: i8;
+var x := 5;
+var x: i8 = 5;
+
+const x: i8;
+const x := 5;
+const x: i8 = 5;
+
+
+---
+
+(source_file
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (var_declaration
+        name: (identifier)
+        value: (integer_literal))
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type)
+        value: (integer_literal))
+
+    (const_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (const_declaration
+        name: (identifier)
+        value: (integer_literal))
+    (const_declaration
+        name: (identifier)
+        type: (builtin_type)
+        value: (integer_literal))
+)
