@@ -1,0 +1,85 @@
+==========
+Types Test
+==========
+
+var x: i8;
+var x: i16;
+var x: i32;
+var x: i64;
+var x: i128;
+var x: int;
+
+var x: u8;
+var x: u16;
+var x: u32;
+var x: u64;
+var x: u128;
+var x: uint;
+
+var x: f16;
+var x: f32;
+var x: f64;
+
+var x: void;
+var x: something;
+
+---
+
+(source_file
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+
+
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+
+
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+
+
+    (var_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (var_declaration
+        name: (identifier)
+        type: (identifier)))

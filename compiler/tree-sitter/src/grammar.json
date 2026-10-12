@@ -116,7 +116,7 @@
         },
         {
           "type": "STRING",
-          "value": "isize"
+          "value": "int"
         },
         {
           "type": "STRING",
@@ -140,7 +140,7 @@
         },
         {
           "type": "STRING",
-          "value": "usize"
+          "value": "uint"
         },
         {
           "type": "STRING",

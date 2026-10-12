@@ -297,7 +297,7 @@
     "named": true
   },
   {
-    "type": "isize",
+    "type": "int",
     "named": false
   },
   {
@@ -321,7 +321,7 @@
     "named": false
   },
   {
-    "type": "usize",
+    "type": "uint",
     "named": false
   },
   {
