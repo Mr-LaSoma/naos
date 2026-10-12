@@ -1,6 +1,12 @@
 import { KEYWORDS } from "keywords.js";
+import { separatedBy } from "./utils";
 
 export const RULE_DECLARATIONS = {
+
+    // +---------------+
+    // | Variable Decl |
+    // +---------------+
+
     _generic_variable_declaration: $ => seq(
         field("name", $.identifier),
         ':',
@@ -30,7 +36,39 @@ export const RULE_DECLARATIONS = {
     ),
 
 
+    // +---------------+
+    // | Function Decl |
+    // +---------------+
+
+    function_declaration: $ => seq(
+        KEYWORDS.fn,
+        field("name", $.identifier),
+        field("parameters", $.function_declaration_param_list),
+        '->',
+        field("type", $._type),
+        choice(
+            field("body", $.block),
+            '---', // this will be checked in the parser (func definition)
+        ),
+    ),
+
+    function_declaration_param_list: $ => seq(
+        '(',
+        optional(separatedBy(field(
+            "parameter",
+            $.function_declaration_param,
+        ))),
+        ')',
+    ),
+
+    function_declaration_param: $ => seq(
+        field("name", $.identifier),
+        ':',
+        field("type", $._type),
+    ),
+
     _top_level_declaration: $ => choice(
         $.var_declaration, $.const_declaration,
+        $.function_declaration
     ),
 }

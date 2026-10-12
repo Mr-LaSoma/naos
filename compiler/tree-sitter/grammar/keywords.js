@@ -4,5 +4,6 @@
  */
 export const KEYWORDS = {
     var: "var",
-    const: "const
+    const: "const",
+    fn: "fn",
 }

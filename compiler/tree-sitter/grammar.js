@@ -48,7 +48,6 @@ export default grammar({
     // TODO: add the actual grammar rules
     source_file: $ => repeat($._top_level_declaration),
 
-
     ...RULE_LITERALS,
     ...RULE_TYPES,
     ...RULE_EXPRESSIONS,
