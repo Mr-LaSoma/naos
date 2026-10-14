@@ -39,6 +39,10 @@ const (
 	// KindUnknown is used when you get unexpected errors
 	// or some errors you thought they are impossible
 	KindUnknown
+
+	// KindSyntax is used on syntax errors, like field
+	// missing and non logic errors
+	KindSyntax
 )
 
 // kindNames maps each ErrorKind to a short, human-readable label.
@@ -48,6 +52,8 @@ var kindNames = map[ErrorKind]string{
 	KindTreeSitterGeneric: "tree-sitter generic",
 	KindTreeSitterMissing: "tree-sitter missing",
 	KindInternal:          "internal",
+	KindSemantic:          "semantic",
+	KindUnknown:           "unknown",
 }
 
 // String implements fmt.Stringer for ErrorKind.

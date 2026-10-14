@@ -23,3 +23,10 @@ type Type interface {
 	Node
 	Type()
 }
+
+// Expression is the interface for every node that can be used
+// as a value of something else.
+type Expression interface {
+	Node
+	Expression()
+}

@@ -1,6 +1,10 @@
 package ast
 
-import "github.com/Mr-LaSoma/naos-scuola/diag"
+import (
+	"strings"
+
+	"github.com/Mr-LaSoma/naos-scuola/diag"
+)
 
 // File is the AST root, this contains information about the file
 // and the declarations in it.
@@ -9,4 +13,15 @@ type File struct {
 	Path         string
 	Declarations []Declaration
 	Span         diag.Span
+}
+
+func (f *File) String() string {
+	var sb strings.Builder
+	for i, d := range f.Declarations {
+		sb.WriteString(d.String())
+		if i != len(f.Declarations)-1 {
+			sb.WriteRune('\n')
+		}
+	}
+	return sb.String()
 }

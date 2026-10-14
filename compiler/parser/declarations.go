@@ -14,11 +14,19 @@ import (
 func (p *Parser) parseTopLevelDeclaration(node *ts.Node) ast.Declaration {
 	switch stringToKind(node.Kind()) {
 	case VarDeclaration:
-		panic("not yet implemented")
+		d := p.parseVariableDeclaration(node)
+
+		// to ensure that the interface is confrontable
+		// with nil (go wonky stuff)
+		if d == nil {
+			return nil
+		}
+		return d
+
 	case ConstDeclaration:
-		panic("not yet implemented")
+		panic("(top level declaration): const declaration not yet implemented")
 	case FunctionDeclaration:
-		panic("not yet implemented")
+		panic("(top level declaration): function declaration not yet implemented")
 	}
 
 	p.ctx.Errorf(
@@ -28,4 +36,60 @@ func (p *Parser) parseTopLevelDeclaration(node *ts.Node) ast.Declaration {
 	return nil
 }
 
-func (p *Parser) parseVariableDeclaration(node *ts.Node)
+// parseGenericVariableDeclaration parses any type of variable declaration (both variable and constant).
+// The grammar parsed is defined as _generic_variable_declaration.
+//
+// NOTE: if either the name or both the type and value are nil the method
+// will add an error to the parser context and returns invalid data (check with the ok return)
+func (p *Parser) parseGenericVariableDeclaration(node *ts.Node) (n string, t ast.Type, e ast.Expression, ok bool) {
+	nameNode := node.ChildByFieldName("name")
+	if nameNode == nil {
+		p.ctx.Errorf(
+			diag.KindSyntax, node,
+			"expected name in variable declaration",
+		)
+
+		return "", nil, nil, false
+	}
+
+	typeNode := node.ChildByFieldName("type")
+	if typeNode != nil {
+		panic("(generic variable declaration): non nil type not yet implemented")
+	} else {
+		t = &ast.InferredType{Span_: diag.SpanFromNode(node, p.ctx.Src)}
+	}
+
+	valueNode := node.ChildByFieldName("value")
+	if valueNode != nil {
+		panic("(generic variable declaration): non nil value not yet implemented")
+	} else {
+		e = &ast.ZeroValueExpression{Span_: diag.SpanFromNode(node, p.ctx.Src)}
+	}
+
+	if typeNode == nil && valueNode == nil {
+		p.ctx.Errorf(
+			diag.KindSyntax, node,
+			"expected type or value in variable declaration",
+		)
+		return "", nil, nil, false
+	}
+
+	return nameNode.Utf8Text(p.ctx.Src.Bytes()), t, e, true
+}
+
+// parseVariableDeclaration parses a variable declaration ("var_declaration")
+// calling the parseGenericVariableDeclaration method.
+//
+// NOTE: if parseGenericVariableDeclaration returns an invalid result, this method
+// will return a nil pointer.
+func (p *Parser) parseVariableDeclaration(node *ts.Node) *ast.VarDeclaration {
+	n, t, e, ok := p.parseGenericVariableDeclaration(node)
+	if !ok {
+		return nil
+	}
+
+	return &ast.VarDeclaration{
+		Name: n, Type: t, Value: e,
+		Span_: diag.SpanFromNode(node, p.ctx.Src),
+	}
+}
