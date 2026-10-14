@@ -153,6 +153,26 @@ func (e *CompilerError) Error() string {
 // CompilerError (e.g. an os.ErrNotExist behind a KindIO error).
 func (e *CompilerError) Unwrap() error { return e.Err }
 
+// caretPrefix returns a string with the same visual width as the first
+// col-1 runes of line. Tabs are kept as tabs so the terminal expands them
+// the same way it does in the source line; every other rune becomes a space.
+func caretPrefix(line string, col int) string {
+	var b strings.Builder
+	i := 0
+	for _, r := range line {
+		if i >= col-1 {
+			break
+		}
+		if r == '\t' {
+			b.WriteRune('\t')
+		} else {
+			b.WriteRune(' ')
+		}
+		i++
+	}
+	return b.String()
+}
+
 // Render returns a multi-line, human-oriented representation of the
 // diagnostic, including the offending source line and a caret that
 // underlines the span.
@@ -197,8 +217,9 @@ func (e *CompilerError) Render(mode ColorMode) string {
 			}
 			caret := paint(on, severityColor(e.Severity),
 				strings.Repeat("^", width))
+			prefix := caretPrefix(line, col)
 			fmt.Fprintf(&b, "%s %s %s%s\n",
-				pad, pipe, strings.Repeat(" ", col-1), caret,
+				pad, pipe, prefix, caret,
 			)
 		}
 	}

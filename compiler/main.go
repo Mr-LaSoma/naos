@@ -11,7 +11,7 @@ import (
 func main() {
 	ctx := &diag.Ctx{
 		Src: diag.NewSource("test", `
-	var a: []i8;
+				 var a: []i8;
 `),
 	}
 
