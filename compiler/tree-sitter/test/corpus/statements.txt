@@ -1,0 +1,38 @@
+===============
+Statements Test
+===============
+
+fn x() -> void {
+    var a := 5;
+}
+
+fn x() -> void {
+    var a := 5;
+    const b := 4;
+}
+
+---
+
+(source_file
+    (function_declaration
+        name: (identifier)
+        parameters: (function_declaration_param_list)
+        type: (builtin_type)
+        body: (block_statement
+            statements: (block_statements
+                (var_declaration
+                    name: (identifier)
+                    value: (integer_literal)))))
+    (function_declaration
+        name: (identifier)
+        parameters: (function_declaration_param_list)
+        type: (builtin_type)
+        body: (block_statement
+            statements: (block_statements
+                (var_declaration
+                    name: (identifier)
+                    value: (integer_literal))
+                (const_declaration
+                    name: (identifier)
+                    value: (integer_literal))))))
+

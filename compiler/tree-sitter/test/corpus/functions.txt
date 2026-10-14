@@ -10,6 +10,7 @@ fn x(
     b: i8,
 ) -> void ---
 
+fn x() -> void {}
 
 ---
 
@@ -44,4 +45,9 @@ fn x(
             parameter: (function_declaration_param
                 name: (identifier)
                 type: (builtin_type)))
-        type: (builtin_type)))
+        type: (builtin_type))
+    (function_declaration
+        name: (identifier)
+        parameters: (function_declaration_param_list)
+        type: (builtin_type)
+        body: (block_statement)))

@@ -48,7 +48,7 @@ export const RULE_DECLARATIONS = {
         '->',
         field("type", $._type),
         choice(
-            //field("body", $.block),
+            field("body", $.block_statement),
             '---', // this will be checked in the parser (func definition)
         ),
     ),

@@ -1,5 +1,45 @@
 [
   {
+    "type": "block_statement",
+    "named": true,
+    "fields": {
+      "statements": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "block_statements",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "block_statements",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "const_declaration",
+          "named": true
+        },
+        {
+          "type": "var_declaration",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "bool_literal",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "builtin_type",
     "named": true,
     "fields": {}
@@ -37,6 +77,10 @@
         "required": false,
         "types": [
           {
+            "type": "bool_literal",
+            "named": true
+          },
+          {
             "type": "float_literal",
             "named": true
           },
@@ -56,6 +100,16 @@
     "type": "function_declaration",
     "named": true,
     "fields": {
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "block_statement",
+            "named": true
+          }
+        ]
+      },
       "name": {
         "multiple": false,
         "required": true,
@@ -195,6 +249,10 @@
         "required": false,
         "types": [
           {
+            "type": "bool_literal",
+            "named": true
+          },
+          {
             "type": "float_literal",
             "named": true
           },
@@ -243,6 +301,10 @@
     "named": false
   },
   {
+    "type": "bool",
+    "named": false
+  },
+  {
     "type": "const",
     "named": false
   },
@@ -256,6 +318,10 @@
   },
   {
     "type": "f64",
+    "named": false
+  },
+  {
+    "type": "false",
     "named": false
   },
   {
@@ -299,6 +365,10 @@
     "named": true
   },
   {
+    "type": "true",
+    "named": false
+  },
+  {
     "type": "u128",
     "named": false
   },
@@ -328,6 +398,14 @@
   },
   {
     "type": "void",
+    "named": false
+  },
+  {
+    "type": "{",
+    "named": false
+  },
+  {
+    "type": "}",
     "named": false
   }
 ]

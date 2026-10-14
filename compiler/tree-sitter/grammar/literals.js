@@ -177,10 +177,12 @@ export const RULE_LITERALS = {
         )
     )),
 
+    bool_literal: $ => choice("false", "true"),
+
     identifier: $ => token(REGEXP_IDENTIFIER),
 
     _literal: $ => choice(
         $.integer_literal, $.float_literal,
-        $.identifier,
+        $.identifier, $.bool_literal
     ),
 }
