@@ -11,7 +11,7 @@ import (
 func main() {
 	ctx := &diag.Ctx{
 		Src: diag.NewSource("test", `
-var x := -0.5;
+const x:;
 `),
 	}
 

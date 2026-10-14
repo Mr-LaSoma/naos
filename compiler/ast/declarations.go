@@ -25,3 +25,23 @@ func (d *VarDeclaration) String() string {
 		d.Name, d.Type.String(), d.Value.String(),
 	)
 }
+
+// ConstDeclaration is the AST Declaration for const declaration.
+// in the tree-sitter grammar is called "const_declaration"
+type ConstDeclaration struct {
+	Name  string
+	Type  Type
+	Value Expression
+	Span_ diag.Span
+}
+
+// implementations
+
+func (d *ConstDeclaration) Span() diag.Span { return d.Span_ }
+func (d *ConstDeclaration) Declaration()    {}
+func (d *ConstDeclaration) String() string {
+	return fmt.Sprintf(
+		"const %s: %s = %s;",
+		d.Name, d.Type.String(), d.Value.String(),
+	)
+}

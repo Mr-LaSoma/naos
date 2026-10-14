@@ -24,7 +24,12 @@ func (p *Parser) parseTopLevelDeclaration(node *ts.Node) ast.Declaration {
 		return d
 
 	case ConstDeclaration:
-		panic("(top level declaration): const declaration not yet implemented")
+		d := p.parseConstDeclaration(node)
+		if d == nil {
+			return nil
+		}
+		return d
+
 	case FunctionDeclaration:
 		panic("(top level declaration): function declaration not yet implemented")
 	}
@@ -96,6 +101,23 @@ func (p *Parser) parseVariableDeclaration(node *ts.Node) *ast.VarDeclaration {
 	}
 
 	return &ast.VarDeclaration{
+		Name: n, Type: t, Value: e,
+		Span_: diag.SpanFromNode(node, p.ctx.Src),
+	}
+}
+
+// parseConstDeclaration parses a const declaration ("const_declaration")
+// calling the parseGenericVariableDeclaration method.
+//
+// NOTE: if parseGenericVariableDeclaration returns an invalid result, this method
+// will return a nil pointer.
+func (p *Parser) parseConstDeclaration(node *ts.Node) *ast.ConstDeclaration {
+	n, t, e, ok := p.parseGenericVariableDeclaration(node)
+	if !ok {
+		return nil
+	}
+
+	return &ast.ConstDeclaration{
 		Name: n, Type: t, Value: e,
 		Span_: diag.SpanFromNode(node, p.ctx.Src),
 	}
