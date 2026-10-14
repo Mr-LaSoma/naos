@@ -54,7 +54,11 @@ func (p *Parser) parseGenericVariableDeclaration(node *ts.Node) (n string, t ast
 
 	typeNode := node.ChildByFieldName("type")
 	if typeNode != nil {
-		panic("(generic variable declaration): non nil type not yet implemented")
+		t = p.parseGenericType(typeNode)
+		if t == nil {
+			return "", nil, nil, false
+		}
+
 	} else {
 		t = &ast.InferredType{Span_: diag.SpanFromNode(node, p.ctx.Src)}
 	}

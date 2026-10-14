@@ -14,3 +14,32 @@ type InferredType struct {
 func (t *InferredType) Span() diag.Span { return t.Span_ }
 func (t *InferredType) Type()           {}
 func (t *InferredType) String() string  { return "@inferred" }
+
+// WordType is used on every type that are just an identifier.
+//
+// NOTE: builtins are not stored as WordType but as BuiltinType
+type WordType struct {
+	Name  string
+	Span_ diag.Span
+}
+
+// implementation
+
+func (t *WordType) Span() diag.Span { return t.Span_ }
+func (t *WordType) Type()           {}
+func (t *WordType) String() string  { return t.Name }
+
+// BuiltinType is used on predefined builtin types (marked as a "builtin_type"
+// node in the Naos grammar).
+// This AST node is needed to do some procedures
+// inside the typechecking compilation step
+type BuiltinType struct {
+	Name  string
+	Span_ diag.Span
+}
+
+// implementation
+
+func (t *BuiltinType) Span() diag.Span { return t.Span_ }
+func (t *BuiltinType) Type()           {}
+func (t *BuiltinType) String() string  { return "@builtin(" + t.Name + ")" }

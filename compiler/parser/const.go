@@ -9,6 +9,8 @@ const (
 	VarDeclaration                         // var_declaration
 	ConstDeclaration                       // const_declaration
 	FunctionDeclaration                    // function_declaration
+	BuiltinType                            // builtin_type
+	Identifier                             // identifier
 )
 
 // stringToKind return the corrisponding TreeSitterNodeKind
@@ -21,6 +23,10 @@ func stringToKind(s string) TreeSitterNodeKind {
 		return ConstDeclaration
 	case "function_declaration":
 		return FunctionDeclaration
+	case "builtin_type":
+		return BuiltinType
+	case "identifier":
+		return Identifier
 	}
 	return Unknown
 }
