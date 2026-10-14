@@ -53,11 +53,6 @@
     }
   },
   {
-    "type": "float_literal",
-    "named": true,
-    "fields": {}
-  },
-  {
     "type": "function_declaration",
     "named": true,
     "fields": {
@@ -142,11 +137,6 @@
         ]
       }
     }
-  },
-  {
-    "type": "integer_literal",
-    "named": true,
-    "fields": {}
   },
   {
     "type": "source_file",
@@ -269,6 +259,10 @@
     "named": false
   },
   {
+    "type": "float_literal",
+    "named": true
+  },
+  {
     "type": "fn",
     "named": false
   },
@@ -299,6 +293,10 @@
   {
     "type": "int",
     "named": false
+  },
+  {
+    "type": "integer_literal",
+    "named": true
   },
   {
     "type": "u128",

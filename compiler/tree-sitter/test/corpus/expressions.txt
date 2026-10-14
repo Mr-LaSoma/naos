@@ -7,6 +7,8 @@ var x := 123456789;
 var x := 0x123456789abcdefABCDEF;
 var x := 0o1234567;
 var x := 0b01;
+var x := +123456789;
+var x := -123456789;
 
 var x := 3.14;
 var x := 0.25;
@@ -15,6 +17,8 @@ var x := 1e4;
 var x := 1e+5;
 var x := 1e-1453647;
 var x := 1e0;
+var x := +3.14;
+var x := -3.14;
 
 var x := 1E4;
 var x := 1E+5;
@@ -39,8 +43,20 @@ var x := 1E0;
     (var_declaration
         name: (identifier)
         value: (integer_literal))
+    (var_declaration
+        name: (identifier)
+        value: (integer_literal))
+    (var_declaration
+        name: (identifier)
+        value: (integer_literal))
     
 
+    (var_declaration
+        name: (identifier)
+        value: (float_literal))
+    (var_declaration
+        name: (identifier)
+        value: (float_literal))
     (var_declaration
         name: (identifier)
         value: (float_literal))
