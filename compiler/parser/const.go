@@ -11,6 +11,9 @@ const (
 	FunctionDeclaration                    // function_declaration
 	BuiltinType                            // builtin_type
 	Identifier                             // identifier
+	IntegerLiteral                         // integer_literal
+	FloatLiteral                           // float_literal
+	BoolLiteral                            // bool_literal
 )
 
 // stringToKind return the corrisponding TreeSitterNodeKind
@@ -27,6 +30,12 @@ func stringToKind(s string) TreeSitterNodeKind {
 		return BuiltinType
 	case "identifier":
 		return Identifier
+	case "integer_literal":
+		return IntegerLiteral
+	case "float_literal":
+		return FloatLiteral
+	case "bool_literal":
+		return BoolLiteral
 	}
 	return Unknown
 }

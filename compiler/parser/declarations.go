@@ -65,7 +65,10 @@ func (p *Parser) parseGenericVariableDeclaration(node *ts.Node) (n string, t ast
 
 	valueNode := node.ChildByFieldName("value")
 	if valueNode != nil {
-		panic("(generic variable declaration): non nil value not yet implemented")
+		e = p.parseGenericExpression(valueNode)
+		if e == nil {
+			return "", nil, nil, false
+		}
 	} else {
 		e = &ast.ZeroValueExpression{Span_: diag.SpanFromNode(node, p.ctx.Src)}
 	}

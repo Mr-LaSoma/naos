@@ -6,6 +6,10 @@ import (
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
+// parseGenericType is the dispatcher for the type parser methods.
+//
+// NOTE: if a non type node is passed in, it returns a nil interface while adding
+// an error to the parser context
 func (p *Parser) parseGenericType(node *ts.Node) ast.Type {
 	switch stringToKind(node.Kind()) {
 	case BuiltinType:
