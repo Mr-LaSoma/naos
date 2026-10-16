@@ -28,6 +28,10 @@
           "named": true
         },
         {
+          "type": "return_statement",
+          "named": true
+        },
+        {
           "type": "var_declaration",
           "named": true
         }
@@ -186,6 +190,34 @@
         "types": [
           {
             "type": "function_declaration_param",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "return_statement",
+    "named": true,
+    "fields": {
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "bool_literal",
+            "named": true
+          },
+          {
+            "type": "float_literal",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "integer_literal",
             "named": true
           }
         ]
@@ -363,6 +395,10 @@
   {
     "type": "integer_literal",
     "named": true
+  },
+  {
+    "type": "return",
+    "named": false
   },
   {
     "type": "true",

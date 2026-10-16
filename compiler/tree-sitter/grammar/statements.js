@@ -1,3 +1,5 @@
+import { KEYWORDS } from "./keywords.js";
+
 export const RULE_STATEMENTS = {
     block_statement: $ => seq(
         '{',
@@ -7,9 +9,16 @@ export const RULE_STATEMENTS = {
 
     block_statements: $ => repeat1($._statement),
     
-    _statement: $ => choice(
-        //$.block_statement,
-        $.var_declaration, $.const_declaration
+
+    return_statement: $ => seq(
+        KEYWORDS.return,
+        field("value", $._expression),
+        ";"
     ),
 
+    _statement: $ => choice(
+        //$.block_statement,
+        $.var_declaration, $.const_declaration,
+        $.return_statement,
+    ),
 }

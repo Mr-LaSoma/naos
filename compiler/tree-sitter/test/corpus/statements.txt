@@ -11,6 +11,10 @@ fn x() -> void {
     const b := 4;
 }
 
+fn x() -> void {
+    return 8;        
+}
+
 ---
 
 (source_file
@@ -34,5 +38,12 @@ fn x() -> void {
                     value: (integer_literal))
                 (const_declaration
                     name: (identifier)
+                    value: (integer_literal)))))
+    (function_declaration
+        name: (identifier)
+        parameters: (function_declaration_param_list)
+        type: (builtin_type)
+        body: (block_statement
+            statements: (block_statements
+                (return_statement
                     value: (integer_literal))))))
-
