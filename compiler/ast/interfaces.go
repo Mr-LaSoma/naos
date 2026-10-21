@@ -30,3 +30,8 @@ type Expression interface {
 	Node
 	Expression()
 }
+
+type Statement interface {
+	Node
+	Statement()
+}

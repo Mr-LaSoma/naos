@@ -31,7 +31,11 @@ func (p *Parser) parseTopLevelDeclaration(node *ts.Node) ast.Declaration {
 		return d
 
 	case FunctionDeclaration:
-		panic("(top level declaration): function declaration not yet implemented")
+		d := p.parseFunctionDeclaration(node)
+		if d == nil {
+			return nil
+		}
+		return d
 	}
 
 	p.ctx.Errorf(
@@ -120,5 +124,106 @@ func (p *Parser) parseConstDeclaration(node *ts.Node) *ast.ConstDeclaration {
 	return &ast.ConstDeclaration{
 		Name: n, Type: t, Value: e,
 		Span_: diag.SpanFromNode(node, p.ctx.Src),
+	}
+}
+
+func (p *Parser) parseFunctionParameters(node *ts.Node) []*ast.FunctionParameter {
+	params := []*ast.FunctionParameter{}
+
+	for i := uint(0); i < node.NamedChildCount(); i++ {
+		paramNode := node.NamedChild(i)
+		if paramNode == nil {
+			p.ctx.Errorf(
+				diag.KindInternal, node,
+				"unexpected null parameter %d", i,
+			)
+			return nil
+		}
+
+		paramNameNode := paramNode.ChildByFieldName("name")
+		if paramNameNode == nil {
+			p.ctx.Errorf(
+				diag.KindSyntax, node,
+				"expected parameter name of %d parameter", i,
+			)
+			return nil
+		}
+
+		paramTypeNode := paramNode.ChildByFieldName("type")
+		if paramTypeNode == nil {
+			p.ctx.Errorf(
+				diag.KindSyntax, node,
+				"expected parameter type of %d parameter", i,
+			)
+			return nil
+		}
+
+		paramType := p.parseGenericType(paramTypeNode)
+		if paramType == nil {
+			return nil
+		}
+
+		params = append(params, &ast.FunctionParameter{
+			Name:  paramNameNode.Utf8Text(p.ctx.Src.Bytes()),
+			Type:  paramType,
+			Span_: diag.SpanFromNode(paramNode, p.ctx.Src),
+		})
+	}
+	return params
+}
+
+func (p *Parser) parseFunctionDeclaration(node *ts.Node) *ast.FunctionDeclaration {
+	nameNode := node.ChildByFieldName("name")
+	if nameNode == nil {
+		p.ctx.Errorf(
+			diag.KindSyntax, node,
+			"%s", "expected function name after 'fn'",
+		)
+		return nil
+	}
+
+	parametersNode := node.ChildByFieldName("parameters")
+	if parametersNode == nil {
+		p.ctx.Errorf(
+			diag.KindSyntax, node,
+			"%s", "expected parameter list in function declaration",
+		)
+		return nil
+	}
+
+	params := p.parseFunctionParameters(parametersNode)
+	if params == nil {
+		return nil
+	}
+
+	returnTypeNode := node.ChildByFieldName("type")
+	if returnTypeNode == nil {
+		p.ctx.Errorf(
+			diag.KindSyntax, node,
+			"%s", "expected function return type after '->'",
+		)
+		return nil
+	}
+
+	returnType := p.parseGenericType(returnTypeNode)
+	if returnType == nil {
+		return nil
+	}
+
+	var bodyBlock *ast.BodyBlock = nil
+	bodyNode := node.ChildByFieldName("body")
+	if bodyNode != nil {
+		bodyBlock = p.parseBodyBlock(bodyNode)
+		if bodyBlock == nil {
+			return nil
+		}
+	}
+
+	return &ast.FunctionDeclaration{
+		Name:       nameNode.Utf8Text(p.ctx.Src.Bytes()),
+		Parameters: params,
+		ReturnType: returnType,
+		Body:       bodyBlock,
+		Span_:      diag.SpanFromNode(node, p.ctx.Src),
 	}
 }

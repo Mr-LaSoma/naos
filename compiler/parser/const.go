@@ -14,6 +14,7 @@ const (
 	IntegerLiteral                         // integer_literal
 	FloatLiteral                           // float_literal
 	BoolLiteral                            // bool_literal
+	ReturnStatement                        // return_statement
 )
 
 // stringToKind return the corrisponding TreeSitterNodeKind
@@ -36,6 +37,8 @@ func stringToKind(s string) TreeSitterNodeKind {
 		return FloatLiteral
 	case "bool_literal":
 		return BoolLiteral
+	case "return_statement":
+		return ReturnStatement
 	}
 	return Unknown
 }

@@ -1,0 +1,60 @@
+package parser
+
+import (
+	"github.com/Mr-LaSoma/naos-scuola/ast"
+	"github.com/Mr-LaSoma/naos-scuola/diag"
+	ts "github.com/tree-sitter/go-tree-sitter"
+)
+
+func (p *Parser) parseGenericStatement(node *ts.Node) ast.Statement {
+	switch stringToKind(node.Kind()) {
+	case VarDeclaration:
+		panic("(generic statement) var declaration not yet implemented")
+
+	case ConstDeclaration:
+		panic("(generic statement) const declaration not yet implemented")
+
+	case ReturnStatement:
+		panic("(generic statment) return statement not yet implemented")
+	}
+
+	p.ctx.Errorf(
+		diag.KindInternal, node,
+		"unexpected statement %q", node.Kind(),
+	)
+	return nil
+}
+
+func (p *Parser) parseBodyBlock(node *ts.Node) *ast.BodyBlock {
+	statementsNode := node.ChildByFieldName("statements")
+	if statementsNode == nil {
+		return &ast.BodyBlock{
+			Statements: []ast.Statement{},
+			Span_:      diag.SpanFromNode(node, p.ctx.Src),
+		}
+	}
+
+	statements := []ast.Statement{}
+	for i := uint(0); i < statementsNode.ChildCount(); i++ {
+		stmtNode := statementsNode.Child(i)
+		if stmtNode == nil {
+			p.ctx.Errorf(
+				diag.KindInternal, node,
+				"unexpected nil statmente %d", i,
+			)
+			return nil
+		}
+
+		stmt := p.parseGenericStatement(stmtNode)
+		if stmt == nil {
+			return nil
+		}
+
+		statements = append(statements, stmt)
+	}
+
+	return &ast.BodyBlock{
+		Statements: statements,
+		Span_:      diag.SpanFromNode(node, p.ctx.Src),
+	}
+}

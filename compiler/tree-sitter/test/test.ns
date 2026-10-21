@@ -1,0 +1,3 @@
+fn fibonacci(n1: int) ->  int {
+return 6;
+}

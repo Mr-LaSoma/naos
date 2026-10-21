@@ -11,7 +11,9 @@ import (
 func main() {
 	ctx := &diag.Ctx{
 		Src: diag.NewSource("test", `
-const x:;
+fn x() -> void {
+    return 8;        
+}
 `),
 	}
 

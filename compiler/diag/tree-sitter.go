@@ -1,6 +1,8 @@
 package diag
 
-import ts "github.com/tree-sitter/go-tree-sitter"
+import (
+	ts "github.com/tree-sitter/go-tree-sitter"
+)
 
 // SpanFromNode converts a tree-sitter node into a Span expressed in
 // 1-based line/column coordinates, with columns measured in runes.
