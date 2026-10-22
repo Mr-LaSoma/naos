@@ -47,6 +47,9 @@ func (d *ConstDeclaration) String() string {
 	)
 }
 
+// FunctionParameter is the AST Node for function
+// parameters, this could be used as a simple struct,
+// but we decided to implement the Node interface anyway
 type FunctionParameter struct {
 	Name  string
 	Type  Type
@@ -56,10 +59,17 @@ type FunctionParameter struct {
 // implementations
 
 func (p *FunctionParameter) Span() diag.Span { return p.Span_ }
+
 func (p *FunctionParameter) String() string {
 	return fmt.Sprintf("%s: %s", p.Name, p.Type.String())
 }
 
+// FunctionDeclaration is the AST Declaration used for
+// function declaration in Naos, in tree-sitter the grammar is
+// "function_declaration"
+//
+// NOTE: function can or can not have a body for the @builtin
+// instruction that will be implemented later
 type FunctionDeclaration struct {
 	Name       string
 	Parameters []*FunctionParameter

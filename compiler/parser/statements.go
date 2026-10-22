@@ -6,6 +6,10 @@ import (
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
+// parseGenericStatement is the dispatcher for any kind of statements parser methods.
+//
+// NOTE: if a non statement node is passed in, it returns a nil interface while adding
+// an error to the parser context
 func (p *Parser) parseGenericStatement(node *ts.Node) ast.Statement {
 	switch stringToKind(node.Kind()) {
 	case VarDeclaration:
@@ -15,7 +19,11 @@ func (p *Parser) parseGenericStatement(node *ts.Node) ast.Statement {
 		panic("(generic statement) const declaration not yet implemented")
 
 	case ReturnStatement:
-		panic("(generic statment) return statement not yet implemented")
+		s := p.parseReturnStatement(node)
+		if s == nil {
+			return nil
+		}
+		return s
 	}
 
 	p.ctx.Errorf(
@@ -25,6 +33,8 @@ func (p *Parser) parseGenericStatement(node *ts.Node) ast.Statement {
 	return nil
 }
 
+// parseBodyBlock parses every statements inside a body, this is put in
+// statements file because traditionally blocks are statements of themself (not in Naos tho)
 func (p *Parser) parseBodyBlock(node *ts.Node) *ast.BodyBlock {
 	statementsNode := node.ChildByFieldName("statements")
 	if statementsNode == nil {
@@ -55,6 +65,29 @@ func (p *Parser) parseBodyBlock(node *ts.Node) *ast.BodyBlock {
 
 	return &ast.BodyBlock{
 		Statements: statements,
+		Span_:      diag.SpanFromNode(node, p.ctx.Src),
+	}
+}
+
+// parseReturnStatement parses a return statement ("return_statement")
+// using the parseGenericExpression method
+func (p *Parser) parseReturnStatement(node *ts.Node) *ast.ReturnStatement {
+	expressionNode := node.ChildByFieldName("expression")
+	if expressionNode == nil {
+		p.ctx.Errorf(
+			diag.KindSyntax, node,
+			"%s", "expected expression after 'return'",
+		)
+		return nil
+	}
+
+	expression := p.parseGenericExpression(expressionNode)
+	if expression == nil {
+		return nil
+	}
+
+	return &ast.ReturnStatement{
+		Expression: expression,
 		Span_:      diag.SpanFromNode(node, p.ctx.Src),
 	}
 }

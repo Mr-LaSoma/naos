@@ -127,6 +127,10 @@ func (p *Parser) parseConstDeclaration(node *ts.Node) *ast.ConstDeclaration {
 	}
 }
 
+// parseFunctionParameters parses a list of function parameters ("function_declaration_param_list")
+//
+// NOTE: if an error accures it will return a nil slice, but if there are 0 parameters it will
+// return a slice with len 0
 func (p *Parser) parseFunctionParameters(node *ts.Node) []*ast.FunctionParameter {
 	params := []*ast.FunctionParameter{}
 
@@ -172,6 +176,10 @@ func (p *Parser) parseFunctionParameters(node *ts.Node) []*ast.FunctionParameter
 	return params
 }
 
+// parseFunctionDeclaration parses a function declaration ("function_declaration")
+// using parseFunctionParameters to parse parameters
+//
+// NOTE: if the method finds any kind of error it will return a nil pointer.
 func (p *Parser) parseFunctionDeclaration(node *ts.Node) *ast.FunctionDeclaration {
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {

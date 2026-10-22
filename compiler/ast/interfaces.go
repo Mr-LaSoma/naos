@@ -31,6 +31,8 @@ type Expression interface {
 	Expression()
 }
 
+// Statement is the interface for every node that can be used
+// as a line inside a BodyBlock
 type Statement interface {
 	Node
 	Statement()

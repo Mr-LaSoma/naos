@@ -12,13 +12,13 @@ func main() {
 	ctx := &diag.Ctx{
 		Src: diag.NewSource("test", `
 fn x() -> void {
-    return 8;        
+    return 8;
 }
 `),
 	}
 
 	f := parser.Parse(parser.Config{}, ctx)
-	if f == nil {
+	if ctx.Errs.AsError() != nil {
 		gotErr := false
 		for _, e := range ctx.Errs {
 			if !gotErr && e.Severity == diag.SeverityError {
@@ -32,5 +32,5 @@ fn x() -> void {
 		}
 	}
 
-	fmt.Println(f.String())
+	fmt.Print(f)
 }
