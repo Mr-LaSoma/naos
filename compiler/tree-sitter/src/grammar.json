@@ -290,7 +290,7 @@
         },
         {
           "type": "FIELD",
-          "name": "value",
+          "name": "expression",
           "content": {
             "type": "SYMBOL",
             "name": "_expression"

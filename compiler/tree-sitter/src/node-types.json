@@ -200,7 +200,7 @@
     "type": "return_statement",
     "named": true,
     "fields": {
-      "value": {
+      "expression": {
         "multiple": false,
         "required": true,
         "types": [

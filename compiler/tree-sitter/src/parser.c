@@ -13,7 +13,7 @@
 #define ALIAS_COUNT 0
 #define TOKEN_COUNT 37
 #define EXTERNAL_TOKEN_COUNT 0
-#define FIELD_COUNT 7
+#define FIELD_COUNT 8
 #define MAX_ALIAS_SEQUENCE_LENGTH 6
 #define MAX_RESERVED_WORD_SET_SIZE 0
 #define PRODUCTION_ID_COUNT 12
@@ -431,17 +431,19 @@ static const TSSymbolMetadata ts_symbol_metadata[] = {
 
 enum ts_field_identifiers {
   field_body = 1,
-  field_name = 2,
-  field_parameter = 3,
-  field_parameters = 4,
-  field_statements = 5,
-  field_type = 6,
-  field_value = 7,
+  field_expression = 2,
+  field_name = 3,
+  field_parameter = 4,
+  field_parameters = 5,
+  field_statements = 6,
+  field_type = 7,
+  field_value = 8,
 };
 
 static const char * const ts_field_names[] = {
   [0] = NULL,
   [field_body] = "body",
+  [field_expression] = "expression",
   [field_name] = "name",
   [field_parameter] = "parameter",
   [field_parameters] = "parameters",
@@ -499,7 +501,7 @@ static const TSFieldMapEntry ts_field_map_entries[] = {
   [22] =
     {field_statements, 1},
   [23] =
-    {field_value, 1},
+    {field_expression, 1},
 };
 
 static const TSSymbol ts_alias_sequences[PRODUCTION_ID_COUNT][MAX_ALIAS_SEQUENCE_LENGTH] = {

@@ -46,4 +46,4 @@ fn x() -> void {
         body: (block_statement
             statements: (block_statements
                 (return_statement
-                    value: (integer_literal))))))
+                    expression: (integer_literal))))))
