@@ -12,6 +12,8 @@ func main() {
 	ctx := &diag.Ctx{
 		Src: diag.NewSource("test", `
 fn x() -> void {
+	const a: int;
+	var b := 0;
     return 8;
 }
 `),

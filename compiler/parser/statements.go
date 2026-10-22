@@ -13,10 +13,18 @@ import (
 func (p *Parser) parseGenericStatement(node *ts.Node) ast.Statement {
 	switch stringToKind(node.Kind()) {
 	case VarDeclaration:
-		panic("(generic statement) var declaration not yet implemented")
+		s := p.parseVariableDeclaration(node)
+		if s == nil {
+			return nil
+		}
+		return s
 
 	case ConstDeclaration:
-		panic("(generic statement) const declaration not yet implemented")
+		s := p.parseConstDeclaration(node)
+		if s == nil {
+			return nil
+		}
+		return s
 
 	case ReturnStatement:
 		s := p.parseReturnStatement(node)

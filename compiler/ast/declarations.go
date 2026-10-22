@@ -20,6 +20,7 @@ type VarDeclaration struct {
 
 func (d *VarDeclaration) Span() diag.Span { return d.Span_ }
 func (d *VarDeclaration) Declaration()    {}
+func (d *VarDeclaration) Statement()      {} // this should implement statement interface to be used inside a body
 func (d *VarDeclaration) String() string {
 	return fmt.Sprintf(
 		"var %s: %s = %s;",
@@ -40,6 +41,7 @@ type ConstDeclaration struct {
 
 func (d *ConstDeclaration) Span() diag.Span { return d.Span_ }
 func (d *ConstDeclaration) Declaration()    {}
+func (d *ConstDeclaration) Statement()      {} // this should implement statement interface to be used inside a body
 func (d *ConstDeclaration) String() string {
 	return fmt.Sprintf(
 		"const %s: %s = %s;",
