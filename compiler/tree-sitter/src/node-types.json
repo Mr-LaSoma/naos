@@ -28,7 +28,7 @@
           "named": true
         },
         {
-          "type": "expression_statement",
+          "type": "function_call_expression",
           "named": true
         },
         {
@@ -83,38 +83,6 @@
       "value": {
         "multiple": false,
         "required": false,
-        "types": [
-          {
-            "type": "bool_literal",
-            "named": true
-          },
-          {
-            "type": "float_literal",
-            "named": true
-          },
-          {
-            "type": "function_call_expression",
-            "named": true
-          },
-          {
-            "type": "identifier",
-            "named": true
-          },
-          {
-            "type": "integer_literal",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
-    "type": "expression_statement",
-    "named": true,
-    "fields": {
-      "expression": {
-        "multiple": false,
-        "required": true,
         "types": [
           {
             "type": "bool_literal",

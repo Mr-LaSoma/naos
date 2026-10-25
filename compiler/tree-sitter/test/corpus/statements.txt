@@ -58,10 +58,9 @@ fn x() -> void {
         type: (builtin_type)
         body: (block_statement
             statements: (block_statements
-                (expression_statement
-                    expression: (function_call_expression
+                (function_call_expression
                         name: (identifier)
-                        arguments: (function_call_argument_list)))
+                        arguments: (function_call_argument_list))
                 (return_statement
                     expression: (function_call_expression
                         name: (identifier)
