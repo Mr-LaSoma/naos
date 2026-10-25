@@ -249,7 +249,7 @@
         }
       ]
     },
-    "function_call_expression": {
+    "_function_call_expression_inline": {
       "type": "SEQ",
       "members": [
         {
@@ -269,6 +269,10 @@
           }
         }
       ]
+    },
+    "function_call_expression": {
+      "type": "SYMBOL",
+      "name": "_function_call_expression_inline"
     },
     "function_call_argument_list": {
       "type": "SEQ",
@@ -393,6 +397,19 @@
         }
       ]
     },
+    "function_call_statement": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_function_call_expression_inline"
+        },
+        {
+          "type": "STRING",
+          "value": ";"
+        }
+      ]
+    },
     "_statement": {
       "type": "CHOICE",
       "members": [
@@ -409,17 +426,8 @@
           "name": "return_statement"
         },
         {
-          "type": "SEQ",
-          "members": [
-            {
-              "type": "SYMBOL",
-              "name": "function_call_expression"
-            },
-            {
-              "type": "STRING",
-              "value": ";"
-            }
-          ]
+          "type": "SYMBOL",
+          "name": "function_call_statement"
         }
       ]
     },

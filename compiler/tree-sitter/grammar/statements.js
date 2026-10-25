@@ -16,10 +16,14 @@ export const RULE_STATEMENTS = {
         ";"
     ),
 
+    function_call_statement: $ => seq(
+        $._function_call_expression_inline,
+        ";"
+    ),
+
     _statement: $ => choice(
         //$.block_statement,
         $.var_declaration, $.const_declaration,
-        $.return_statement,
-        seq($.function_call_expression, ";"),
+        $.return_statement, $.function_call_statement,
     ),
 }

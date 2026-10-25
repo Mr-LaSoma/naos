@@ -28,7 +28,7 @@
           "named": true
         },
         {
-          "type": "function_call_expression",
+          "type": "function_call_statement",
           "named": true
         },
         {
@@ -142,6 +142,32 @@
   },
   {
     "type": "function_call_expression",
+    "named": true,
+    "fields": {
+      "arguments": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "function_call_argument_list",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "function_call_statement",
     "named": true,
     "fields": {
       "arguments": {

@@ -11,10 +11,12 @@ export const RULE_EXPRESSIONS = {
     // | Function Call |
     // +---------------+
 
-    function_call_expression: $ => seq(
+    _function_call_expression_inline: $ => seq(
         field("name", $.identifier),
         field("arguments", $.function_call_argument_list)
     ),
+
+    function_call_expression: $ => $._function_call_expression_inline,
 
     function_call_argument_list: $ => seq(
         '(',
