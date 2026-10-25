@@ -32,6 +32,13 @@ func (p *Parser) parseGenericStatement(node *ts.Node) ast.Statement {
 			return nil
 		}
 		return s
+
+	case FunctionCallExpression:
+		s := p.parseFunctionCallExpression(node)
+		if s == nil {
+			return nil
+		}
+		return s
 	}
 
 	p.ctx.Errorf(

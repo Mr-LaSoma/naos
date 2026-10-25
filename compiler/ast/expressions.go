@@ -1,7 +1,9 @@
 package ast
 
 import (
+	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/Mr-LaSoma/naos-scuola/diag"
 )
@@ -69,3 +71,30 @@ type WordExpression struct {
 func (e *WordExpression) Span() diag.Span { return e.Span_ }
 func (e *WordExpression) Expression()     {}
 func (e *WordExpression) String() string  { return e.Name }
+
+// FunctionCallExpression is the AST node that represents a
+// call for a specific function, this node should implement
+// both expression and statement interfaces so it can be used
+// as a value and as a raw function call inside a body
+type FunctionCallExpression struct {
+	Name      string
+	Arguments []Expression
+	Span_     diag.Span
+}
+
+// implementations
+
+func (e *FunctionCallExpression) Span() diag.Span { return e.Span_ }
+func (e *FunctionCallExpression) Expression()     {}
+func (e *FunctionCallExpression) Statement()      {} // implements statement aswell to be used inside a body
+func (e *FunctionCallExpression) String() string {
+	var sb strings.Builder
+	for i, exp := range e.Arguments {
+		if i != len(e.Arguments) {
+			sb.WriteString(", ")
+		}
+		sb.WriteString(exp.String())
+	}
+
+	return fmt.Sprintf("%s(%s)", e.Name, sb.String())
+}

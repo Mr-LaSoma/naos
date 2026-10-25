@@ -5,16 +5,17 @@ package parser
 type TreeSitterNodeKind int
 
 const (
-	Unknown             TreeSitterNodeKind = iota
-	VarDeclaration                         // var_declaration
-	ConstDeclaration                       // const_declaration
-	FunctionDeclaration                    // function_declaration
-	BuiltinType                            // builtin_type
-	Identifier                             // identifier
-	IntegerLiteral                         // integer_literal
-	FloatLiteral                           // float_literal
-	BoolLiteral                            // bool_literal
-	ReturnStatement                        // return_statement
+	Unknown                TreeSitterNodeKind = iota
+	VarDeclaration                            // var_declaration
+	ConstDeclaration                          // const_declaration
+	FunctionDeclaration                       // function_declaration
+	BuiltinType                               // builtin_type
+	Identifier                                // identifier
+	IntegerLiteral                            // integer_literal
+	FloatLiteral                              // float_literal
+	BoolLiteral                               // bool_literal
+	ReturnStatement                           // return_statement
+	FunctionCallExpression                    // function_call_expression, function_call_statement
 )
 
 // stringToKind return the corrisponding TreeSitterNodeKind
@@ -39,6 +40,8 @@ func stringToKind(s string) TreeSitterNodeKind {
 		return BoolLiteral
 	case "return_statement":
 		return ReturnStatement
+	case "function_call_expression", "function_call_statement":
+		return FunctionCallExpression
 	}
 	return Unknown
 }

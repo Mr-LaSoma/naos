@@ -41,6 +41,13 @@ func (p *Parser) parseGenericExpression(node *ts.Node) ast.Expression {
 			Name:  node.Utf8Text(p.ctx.Src.Bytes()),
 			Span_: diag.SpanFromNode(node, p.ctx.Src),
 		}
+
+	case FunctionCallExpression:
+		e := p.parseFunctionCallExpression(node)
+		if e == nil {
+			return nil
+		}
+		return e
 	}
 
 	p.ctx.Errorf(
@@ -117,4 +124,64 @@ func (p *Parser) parseBoolLiteral(node *ts.Node) *ast.BoolExpression {
 		"invalid bool literal %q", str,
 	)
 	return nil
+}
+
+// parseFunctionCallArguments parses a function call argument list ("function_call_argument_list")
+// and returns a slice of Expression AST node.
+//
+// NOTE: if the method fails it will return nil, not an empty slice
+func (p *Parser) parseFunctionCallArguments(node *ts.Node) []ast.Expression {
+	arguments := []ast.Expression{}
+	for i := uint(0); i < node.NamedChildCount(); i++ {
+		expressionNode := node.NamedChild(i)
+		if expressionNode == nil {
+			p.ctx.Errorf(
+				diag.KindInternal, node,
+				"unexpected nil expression %d", i,
+			)
+			return nil
+		}
+
+		expression := p.parseGenericExpression(expressionNode)
+		if expression == nil {
+			return nil
+		}
+
+		arguments = append(arguments, expression)
+	}
+
+	return arguments
+}
+
+// parseFunctionCallExpression parses a function call ("function_call") using
+// the parseFunctionCallArguments for the arguments
+func (p *Parser) parseFunctionCallExpression(node *ts.Node) *ast.FunctionCallExpression {
+	nameNode := node.ChildByFieldName("name")
+	if nameNode == nil {
+		p.ctx.Errorf(
+			diag.KindSyntax, node,
+			"%s", "expected function name",
+		)
+		return nil
+	}
+
+	argumentsNode := node.ChildByFieldName("arguments")
+	if argumentsNode == nil {
+		p.ctx.Errorf(
+			diag.KindSyntax, node,
+			"%s", "expected '()' after function call name",
+		)
+		return nil
+	}
+
+	arguments := p.parseFunctionCallArguments(argumentsNode)
+	if arguments == nil {
+		return nil
+	}
+
+	return &ast.FunctionCallExpression{
+		Name:      nameNode.Utf8Text(p.ctx.Src.Bytes()),
+		Arguments: arguments,
+		Span_:     diag.SpanFromNode(node, p.ctx.Src),
+	}
 }
