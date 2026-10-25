@@ -25,6 +25,11 @@ var x := 1E+5;
 var x := 1E-1453647;
 var x := 1E0;
 
+var x := test();
+var x := test(5);
+var x := test(5, 4.0);
+var x := test(test1());
+
 ---
 
 (source_file
@@ -91,4 +96,32 @@ var x := 1E0;
         value: (float_literal))
     (var_declaration
         name: (identifier)
-        value: (float_literal)))
+        value: (float_literal))
+
+
+    (var_declaration
+        name: (identifier)
+        value: (function_call_expression
+            name: (identifier)
+            arguments: (function_call_argument_list)))
+    (var_declaration
+        name: (identifier)
+        value: (function_call_expression
+            name: (identifier)
+            arguments: (function_call_argument_list
+                argument: (integer_literal))))
+    (var_declaration
+        name: (identifier)
+        value: (function_call_expression
+            name: (identifier)
+            arguments: (function_call_argument_list
+                argument: (integer_literal)
+                argument: (float_literal))))
+    (var_declaration
+        name: (identifier)
+        value: (function_call_expression
+            name: (identifier)
+            arguments: (function_call_argument_list
+                argument: (function_call_expression
+                    name: (identifier)
+                    arguments: (function_call_argument_list))))))

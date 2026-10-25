@@ -15,6 +15,11 @@ fn x() -> void {
     return 8;        
 }
 
+fn x() -> void {
+    test();
+    return test();
+}
+
 ---
 
 (source_file
@@ -46,4 +51,18 @@ fn x() -> void {
         body: (block_statement
             statements: (block_statements
                 (return_statement
-                    expression: (integer_literal))))))
+                    expression: (integer_literal)))))
+    (function_declaration
+        name: (identifier)
+        parameters: (function_declaration_param_list)
+        type: (builtin_type)
+        body: (block_statement
+            statements: (block_statements
+                (expression_statement
+                    expression: (function_call_expression
+                        name: (identifier)
+                        arguments: (function_call_argument_list)))
+                (return_statement
+                    expression: (function_call_expression
+                        name: (identifier)
+                        arguments: (function_call_argument_list)))))))

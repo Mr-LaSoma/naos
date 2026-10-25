@@ -16,9 +16,14 @@ export const RULE_STATEMENTS = {
         ";"
     ),
 
+    expression_statement: $ => seq(
+        field("expression", $._expression),
+        ";"
+    ),
+
     _statement: $ => choice(
         //$.block_statement,
         $.var_declaration, $.const_declaration,
-        $.return_statement,
+        $.return_statement, $.expression_statement,
     ),
 }
