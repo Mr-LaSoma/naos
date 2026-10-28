@@ -1,0 +1,43 @@
+package typechecker
+
+import "github.com/Mr-LaSoma/naos-scuola/ast"
+
+// resolveType converts a syntactic type into a semantic one.
+//
+// It returns nil for ast.InferredType (":=" without a type) and Invalid
+// (after reporting an error) when the type can't be resolved.
+func (c *Checker) resolveType(t ast.Type) Type {
+	switch t := t.(type) {
+	case *ast.InferredType:
+		return nil
+
+	case *ast.BuiltinType:
+		if b, ok := BuiltinTypes[t.Name]; ok {
+			return b
+		}
+		c.internalf(t.Span(), "unknown builtin type %q", t.Name)
+		return Invalid
+
+	case *ast.WordType:
+		sym := c.scope.Lookup(t.Name)
+		if sym == nil || sym.Kind != SymType {
+			c.errorf(t.Span(), "unknown type %q", t.Name)
+			return Invalid
+		}
+		return sym.Type
+	}
+
+	c.internalf(t.Span(), "unexpected type node %T", t)
+	return Invalid
+}
+
+// resolveStorageType is resolveType for types of things that occupy
+// memory (variables, constants, parameters): void is not allowed there.
+func (c *Checker) resolveStorageType(t ast.Type) Type {
+	r := c.resolveType(t)
+	if r == Void {
+		c.errorf(t.Span(), "cannot declare a variable or parameter of type void")
+		return Invalid
+	}
+	return r
+}

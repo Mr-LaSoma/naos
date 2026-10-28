@@ -12,7 +12,7 @@ export const RULE_STATEMENTS = {
 
     return_statement: $ => seq(
         KEYWORDS.return,
-        field("expression", $._expression),
+        optional(field("expression", $._expression)),
         ";"
     ),
 

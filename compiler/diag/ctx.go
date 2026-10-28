@@ -18,17 +18,22 @@ type Ctx struct {
 	Errs CompilerErrorList
 }
 
-// add is the single place where a diagnostic is built and recorded.
+// addSpan is the single place where a diagnostic is built and recorded.
 //
 // Every public *f method funnels through here, so changes to how
 // diagnostics are constructed (new fields, severity defaults, source
 // attachment) only need to happen once.
-func (c *Ctx) add(sev Severity, kind ErrorKind, n *ts.Node, format string, args ...any) *CompilerError {
-	e := NewError(kind, SpanFromNode(n, c.Src), c.Src.Name, format, args...)
+func (c *Ctx) addSpan(sev Severity, kind ErrorKind, span Span, format string, args ...any) *CompilerError {
+	e := NewError(kind, span, c.Src.Name, format, args...)
 	e.Severity = sev
 	e.Source = c.Src
 	c.Errs.Add(e)
 	return e
+}
+
+// add is the method used to contruct errors from a tree-sitter Node
+func (c *Ctx) add(sev Severity, kind ErrorKind, n *ts.Node, format string, args ...any) *CompilerError {
+	return c.addSpan(sev, kind, SpanFromNode(n, c.Src), format, args...)
 }
 
 // Errorf records a fatal diagnostic of the given kind at the position
@@ -62,4 +67,21 @@ func (c *Ctx) Warnf(kind ErrorKind, n *ts.Node, format string, args ...any) *Com
 // Notes never stop the compilation on their own.
 func (c *Ctx) Notef(kind ErrorKind, n *ts.Node, format string, args ...any) *CompilerError {
 	return c.add(SeverityNote, kind, n, format, args...)
+}
+
+// ErrorfAt is like Errorf but takes an already computed Span instead
+// of a tree-sitter node. It is what the passes that run on the AST
+// (typechecker, ...) use, since AST nodes only carry a Span.
+func (c *Ctx) ErrorfAt(kind ErrorKind, span Span, format string, args ...any) *CompilerError {
+	return c.addSpan(SeverityError, kind, span, format, args...)
+}
+
+// WarnfAt is like Warnf but takes a Span.
+func (c *Ctx) WarnfAt(kind ErrorKind, span Span, format string, args ...any) *CompilerError {
+	return c.addSpan(SeverityWarning, kind, span, format, args...)
+}
+
+// NotefAt is like Notef but takes a Span.
+func (c *Ctx) NotefAt(kind ErrorKind, span Span, format string, args ...any) *CompilerError {
+	return c.addSpan(SeverityNote, kind, span, format, args...)
 }

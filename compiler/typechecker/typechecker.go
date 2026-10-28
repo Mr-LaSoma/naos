@@ -1,0 +1,132 @@
+// Package typechecker verifies the types of a Naos AST.
+//
+// It works in three passes over the file:
+//
+//  1. collect:  declares every function signature (so functions can be
+//     called before their definition)
+//  2. globals:  checks global variables / constants in order
+//  3. bodies:   checks the body of every function
+//
+// To add a feature:
+//   - new type            -> types.go (+ resolve.go)
+//   - new declaration     -> declarations.go (+ a pass in CheckFile if needed)
+//   - new statement       -> statements.go (case in checkStatement)
+//   - new expression      -> expressions.go (case in inferExprInner)
+package typechecker
+
+import (
+	"fmt"
+
+	"github.com/Mr-LaSoma/naos-scuola/ast"
+	"github.com/Mr-LaSoma/naos-scuola/diag"
+)
+
+// Config holds the typechecker options.
+//
+// NOTE: Config{} is the default configuration.
+type Config struct {
+	// StrictSameScope forbids redeclaring a name inside the same local
+	// scope. By default (false) shadowing is allowed everywhere, even in
+	// the same scope, like in Rust: `var a := 1; var a := 2.5;`.
+	// Global declarations are always unique.
+	StrictSameScope bool
+}
+
+// Info is the result of the typechecking. The AST is left untouched,
+// everything the next steps (codegen) need is stored in these tables.
+type Info struct {
+	// Types maps every expression to its type.
+	Types map[ast.Expression]Type
+	// Defs maps declaration nodes (var, const, fn, parameter) to their symbol.
+	Defs map[ast.Node]*Symbol
+	// Uses maps identifiers and calls to the symbol they refer to.
+	Uses map[ast.Expression]*Symbol
+}
+
+func newInfo() *Info {
+	return &Info{
+		Types: map[ast.Expression]Type{},
+		Defs:  map[ast.Node]*Symbol{},
+		Uses:  map[ast.Expression]*Symbol{},
+	}
+}
+
+// funcState is what the checker knows about the function being checked.
+type funcState struct {
+	sig *Signature
+	sym *Symbol
+}
+
+// Checker holds the state of a typechecking run.
+type Checker struct {
+	cfg    Config
+	ctx    *diag.Ctx
+	info   *Info
+	global *Scope
+	scope  *Scope
+	fn     *funcState // nil outside of functions
+}
+
+// New creates a Checker. Diagnostics are reported in ctx.
+func New(cfg Config, ctx *diag.Ctx) *Checker {
+	if ctx == nil {
+		panic("can't pass nil context to the typechecker")
+	}
+	g := NewScope(nil)
+	return &Checker{cfg: cfg, ctx: ctx, info: newInfo(), global: g, scope: g}
+}
+
+// Check typechecks a file and returns the collected type information.
+// Errors are added to ctx.Errs; the result is only meaningful if
+// no error was reported.
+func Check(cfg Config, ctx *diag.Ctx, f *ast.File) *Info {
+	return New(cfg, ctx).CheckFile(f)
+}
+
+// CheckFile runs all the passes on a file.
+func (c *Checker) CheckFile(f *ast.File) *Info {
+	if f == nil {
+		return c.info
+	}
+
+	// future: c.collectTypes(f) goes here (structs, aliases...)
+	c.collectFunctions(f)
+	c.checkGlobals(f)
+	c.checkFunctionBodies(f)
+	return c.info
+}
+
+// +---------+
+// | Helpers |
+// +---------+
+
+func (c *Checker) errorf(span diag.Span, format string, args ...any) {
+	c.ctx.ErrorfAt(diag.KindSemantic, span, format, args...)
+}
+
+func (c *Checker) warnf(span diag.Span, format string, args ...any) {
+	c.ctx.WarnfAt(diag.KindSemantic, span, format, args...)
+}
+
+func (c *Checker) notef(span diag.Span, format string, args ...any) {
+	c.ctx.NotefAt(diag.KindSemantic, span, format, args...)
+}
+
+func (c *Checker) internalf(span diag.Span, format string, args ...any) {
+	c.ctx.ErrorfAt(diag.KindInternal, span, "%s", fmt.Sprintf(format, args...))
+}
+
+func (c *Checker) pushScope() { c.scope = NewScope(c.scope) }
+func (c *Checker) popScope()  { c.scope = c.scope.parent }
+
+// declare binds a symbol in the current scope.
+// If strict is true, redeclaring a name of the same scope is an error,
+// otherwise the new symbol shadows the previous one.
+func (c *Checker) declare(sym *Symbol, strict bool) {
+	if prev := c.scope.LookupLocal(sym.Name); prev != nil && strict {
+		c.errorf(sym.Span, "%q is already declared in this scope", sym.Name)
+		c.notef(prev.Span, "previous declaration of %q is here", sym.Name)
+		return
+	}
+	c.scope.Insert(sym)
+}

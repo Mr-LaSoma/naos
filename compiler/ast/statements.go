@@ -45,5 +45,9 @@ type ReturnStatement struct {
 func (s *ReturnStatement) Span() diag.Span { return s.Span_ }
 func (s *ReturnStatement) Statement()      {}
 func (s *ReturnStatement) String() string {
-	return fmt.Sprintf("return %s;", s.Expression.String())
+	exprstr := ""
+	if s.Expression != nil {
+		exprstr = s.Expression.String()
+	}
+	return fmt.Sprintf("return %s;", exprstr)
 }

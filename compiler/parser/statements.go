@@ -88,17 +88,14 @@ func (p *Parser) parseBodyBlock(node *ts.Node) *ast.BodyBlock {
 // using the parseGenericExpression method
 func (p *Parser) parseReturnStatement(node *ts.Node) *ast.ReturnStatement {
 	expressionNode := node.ChildByFieldName("expression")
+	var expression ast.Expression
 	if expressionNode == nil {
-		p.ctx.Errorf(
-			diag.KindSyntax, node,
-			"%s", "expected expression after 'return'",
-		)
-		return nil
-	}
-
-	expression := p.parseGenericExpression(expressionNode)
-	if expression == nil {
-		return nil
+		expression = nil
+	} else {
+		expression = p.parseGenericExpression(expressionNode)
+		if expression == nil {
+			return nil
+		}
 	}
 
 	return &ast.ReturnStatement{
