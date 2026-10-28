@@ -91,18 +91,16 @@ func (p *Parser) parseFloatLiteral(node *ts.Node) *ast.FloatExpression {
 	str := node.Utf8Text(p.ctx.Src.Bytes())
 	rawDigits := strings.ReplaceAll(str, "_", "")
 
-	n := new(big.Float)
-	if _, ok := n.SetString(rawDigits); !ok {
+	if rawDigits == "" {
 		p.ctx.Errorf(
 			diag.KindSyntax, node,
 			"invalid float literal %q", str,
 		)
-
 		return nil
 	}
 
 	return &ast.FloatExpression{
-		Value: n.String(),
+		Value: rawDigits,
 		Span_: diag.SpanFromNode(node, p.ctx.Src),
 	}
 }

@@ -73,6 +73,9 @@ func (c *Checker) checkAssignable(e ast.Expression, want Type) {
 func (c *Checker) inferInteger(e *ast.IntegerExpression, hint Type) Type {
 	h, _ := hint.(*Basic)
 	if h != nil && h.IsFloat() {
+		if !c.checkFloatFits(e.Span(), e.Value, h) {
+			return Invalid
+		}
 		return h
 	}
 
@@ -97,10 +100,16 @@ func (c *Checker) inferInteger(e *ast.IntegerExpression, hint Type) Type {
 
 // inferFloat: a float literal takes the hinted float type, otherwise f64.
 func (c *Checker) inferFloat(e *ast.FloatExpression, hint Type) Type {
+	t := F64
 	if h, ok := hint.(*Basic); ok && h.IsFloat() {
-		return h
+		t = h
 	}
-	return F64
+
+	fmt.Printf("%v\n", e.String())
+	if !c.checkFloatFits(e.Span(), e.Value, t) {
+		return Invalid
+	}
+	return t
 }
 
 // +-------------+

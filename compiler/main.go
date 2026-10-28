@@ -12,9 +12,8 @@ import (
 func main() {
 	ctx := &diag.Ctx{
 		Src: diag.NewSource("test", `
-fn x() -> i32 {
-	const a: i32;
-    return a;
+fn x() -> void {
+		const a: f16 = 2142155545476;
 }
 `),
 	}
