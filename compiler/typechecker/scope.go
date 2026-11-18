@@ -1,6 +1,8 @@
 package typechecker
 
 import (
+	"fmt"
+
 	"github.com/Mr-LaSoma/naos-scuola/ast"
 	"github.com/Mr-LaSoma/naos-scuola/diag"
 )
@@ -39,6 +41,10 @@ type Symbol struct {
 	Type Type // for SymFunc this is a *Signature
 	Decl ast.Node
 	Span diag.Span
+}
+
+func (s *Symbol) String() string {
+	return fmt.Sprintf("%s(%v): %v -> %v\n", s.Name, s.Kind, s.Type, s.Decl)
 }
 
 // Mutable reports whether the symbol can be assigned to

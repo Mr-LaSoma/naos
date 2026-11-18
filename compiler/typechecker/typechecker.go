@@ -62,6 +62,7 @@ type Checker struct {
 	cfg    Config
 	ctx    *diag.Ctx
 	info   *Info
+	ast    *ast.CheckedFile
 	global *Scope
 	scope  *Scope
 	fn     *funcState // nil outside of functions
@@ -79,21 +80,30 @@ func New(cfg Config, ctx *diag.Ctx) *Checker {
 // Check typechecks a file and returns the collected type information.
 // Errors are added to ctx.Errs; the result is only meaningful if
 // no error was reported.
-func Check(cfg Config, ctx *diag.Ctx, f *ast.File) *Info {
+// NOTE: consumes the ast.File
+func Check(cfg Config, ctx *diag.Ctx, f *ast.File) (*Info, *ast.CheckedFile) {
 	return New(cfg, ctx).CheckFile(f)
 }
 
 // CheckFile runs all the passes on a file.
-func (c *Checker) CheckFile(f *ast.File) *Info {
+// NOTE: consumes the ast.File
+func (c *Checker) CheckFile(f *ast.File) (*Info, *ast.CheckedFile) {
 	if f == nil {
-		return c.info
+		return c.info, nil
 	}
 
 	// future: c.collectTypes(f) goes here (structs, aliases...)
 	c.collectFunctions(f)
 	c.checkGlobals(f)
 	c.checkFunctionBodies(f)
-	return c.info
+
+	c.ast = &ast.CheckedFile{
+		Path:         f.Path,
+		Declarations: f.Declarations,
+		Span:         f.Span,
+	}
+	f = nil
+	return c.info, c.ast
 }
 
 // +---------+

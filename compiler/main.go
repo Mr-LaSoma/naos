@@ -12,9 +12,18 @@ import (
 func main() {
 	ctx := &diag.Ctx{
 		Src: diag.NewSource("test", `
-fn x() -> void {
-		const a: f16 = 2142155545476;
-}
+const a: i8 = 0;
+const b: i16 = 0;
+const c: i32 = 0;
+const d: i64 = 0;
+const e: i128 = 0;
+const f: int = 0;
+const g: u8 = 0;
+const h: u16 = 0;
+const i: u32 = 0;
+const j: u64 = 0;
+const k: u128 = 0;
+const l: uint = 0;
 `),
 	}
 
@@ -33,7 +42,7 @@ fn x() -> void {
 		}
 	}
 
-	_ = typechecker.Check(typechecker.Config{StrictSameScope: true}, ctx, f)
+	info, ast := typechecker.Check(typechecker.Config{StrictSameScope: true}, ctx, f)
 	if ctx.Errs.AsError() != nil {
 		gotErr := false
 		for _, e := range ctx.Errs {
@@ -48,5 +57,6 @@ fn x() -> void {
 		}
 	}
 
-	fmt.Println("YE")
+	_ = info
+	fmt.Println(ast)
 }
