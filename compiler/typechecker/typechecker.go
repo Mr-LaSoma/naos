@@ -32,23 +32,49 @@ type Config struct {
 	StrictSameScope bool
 }
 
-// Info is the result of the typechecking. The AST is left untouched,
-// everything the next steps (codegen) need is stored in these tables.
+// Info is the single result of the typechecking. It bundles the checked
+// file with every table the later passes (codegen) need, so the rest of
+// the pipeline only ever deals with this one object.
+//
+// The AST is left untouched: all the semantic information lives in the
+// tables below and is exposed through the accessor methods (TypeOf,
+// SymbolOf, Referenced).
 type Info struct {
-	// Types maps every expression to its type.
-	Types map[ast.Expression]Type
-	// Defs maps declaration nodes (var, const, fn, parameter) to their symbol.
-	Defs map[ast.Node]*Symbol
-	// Uses maps identifiers and calls to the symbol they refer to.
-	Uses map[ast.Expression]*Symbol
+	// File is the file that was typechecked.
+	File *ast.File
+
+	types map[ast.Expression]Type    // expression -> inferred type
+	defs  map[ast.Node]*Symbol       // declaration / parameter node -> symbol
+	uses  map[ast.Expression]*Symbol // identifier / call -> symbol it refers to
 }
 
 func newInfo() *Info {
 	return &Info{
-		Types: map[ast.Expression]Type{},
-		Defs:  map[ast.Node]*Symbol{},
-		Uses:  map[ast.Expression]*Symbol{},
+		types: map[ast.Expression]Type{},
+		defs:  map[ast.Node]*Symbol{},
+		uses:  map[ast.Expression]*Symbol{},
 	}
+}
+
+// TypeOf returns the type the checker inferred for e, or Invalid when e
+// was not typechecked or produced an error.
+func (i *Info) TypeOf(e ast.Expression) Type {
+	if t, ok := i.types[e]; ok {
+		return t
+	}
+	return Invalid
+}
+
+// SymbolOf returns the symbol declared by n (a var/const/fn declaration
+// or a function parameter), or nil when n is not a declaration.
+func (i *Info) SymbolOf(n ast.Node) *Symbol {
+	return i.defs[n]
+}
+
+// Referenced returns the symbol an identifier or call expression refers
+// to, or nil when e is not a reference.
+func (i *Info) Referenced(e ast.Expression) *Symbol {
+	return i.uses[e]
 }
 
 // funcState is what the checker knows about the function being checked.
@@ -62,7 +88,6 @@ type Checker struct {
 	cfg    Config
 	ctx    *diag.Ctx
 	info   *Info
-	ast    *ast.CheckedFile
 	global *Scope
 	scope  *Scope
 	fn     *funcState // nil outside of functions
@@ -80,30 +105,24 @@ func New(cfg Config, ctx *diag.Ctx) *Checker {
 // Check typechecks a file and returns the collected type information.
 // Errors are added to ctx.Errs; the result is only meaningful if
 // no error was reported.
-// NOTE: consumes the ast.File
-func Check(cfg Config, ctx *diag.Ctx, f *ast.File) (*Info, *ast.CheckedFile) {
+func Check(cfg Config, ctx *diag.Ctx, f *ast.File) *Info {
 	return New(cfg, ctx).CheckFile(f)
 }
 
-// CheckFile runs all the passes on a file.
-// NOTE: consumes the ast.File
-func (c *Checker) CheckFile(f *ast.File) (*Info, *ast.CheckedFile) {
+// CheckFile runs all the passes on a file and returns the collected
+// type information, which also holds the file itself.
+func (c *Checker) CheckFile(f *ast.File) *Info {
 	if f == nil {
-		return c.info, nil
+		return c.info
 	}
+	c.info.File = f
 
 	// future: c.collectTypes(f) goes here (structs, aliases...)
 	c.collectFunctions(f)
 	c.checkGlobals(f)
 	c.checkFunctionBodies(f)
 
-	c.ast = &ast.CheckedFile{
-		Path:         f.Path,
-		Declarations: f.Declarations,
-		Span:         f.Span,
-	}
-	f = nil
-	return c.info, c.ast
+	return c.info
 }
 
 // +---------+

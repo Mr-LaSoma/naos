@@ -15,7 +15,7 @@ import (
 // responsible for verifying that the result matches (see checkAssignable).
 func (c *Checker) inferExpr(e ast.Expression, hint Type) Type {
 	t := c.inferExprInner(e, hint)
-	c.info.Types[e] = t
+	c.info.types[e] = t
 	return t
 }
 
@@ -122,7 +122,7 @@ func (c *Checker) inferWord(e *ast.WordExpression) Type {
 		c.errorf(e.Span(), "undefined variable %q", e.Name)
 		return Invalid
 	}
-	c.info.Uses[e] = sym
+	c.info.uses[e] = sym
 
 	switch sym.Kind {
 	case SymVar, SymConst, SymParam:
@@ -159,7 +159,7 @@ func (c *Checker) inferCall(e *ast.FunctionCallExpression) Type {
 		return Invalid
 	}
 
-	c.info.Uses[e] = sym
+	c.info.uses[e] = sym
 	sig := sym.Type.(*Signature)
 
 	if len(e.Arguments) != len(sig.Params) {

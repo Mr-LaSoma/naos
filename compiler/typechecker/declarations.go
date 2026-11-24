@@ -74,7 +74,7 @@ func (c *Checker) declareFunction(fd *ast.FunctionDeclaration) {
 	switch {
 	case prev == nil:
 		c.global.Insert(sym)
-		c.info.Defs[fd] = sym
+		c.info.defs[fd] = sym
 
 	case prev.Kind != SymFunc:
 		c.errorf(fd.Span(), "%q is already declared as a %s", fd.Name, prev.Kind)
@@ -127,7 +127,7 @@ func (c *Checker) checkVariable(
 	}
 
 	sym := &Symbol{Name: name, Kind: kind, Type: t, Decl: node, Span: node.Span()}
-	c.info.Defs[node] = sym
+	c.info.defs[node] = sym
 	c.declare(sym, strict)
 }
 
@@ -143,7 +143,7 @@ func (c *Checker) checkFunctionBodies(f *ast.File) {
 		}
 
 		// skip rejected redefinitions
-		sym := c.info.Defs[fd]
+		sym := c.info.defs[fd]
 		if sym == nil || sym.Decl != ast.Node(fd) {
 			continue
 		}
@@ -164,7 +164,7 @@ func (c *Checker) checkFunctionBody(fd *ast.FunctionDeclaration, sym *Symbol) {
 
 	for i, p := range fd.Parameters {
 		ps := &Symbol{Name: p.Name, Kind: SymParam, Type: sig.Params[i], Decl: p, Span: p.Span()}
-		c.info.Defs[p] = ps
+		c.info.defs[p] = ps
 		c.scope.Insert(ps) // duplicates already reported by buildSignature
 	}
 
