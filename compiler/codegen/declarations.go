@@ -6,6 +6,7 @@ import (
 	"github.com/Mr-LaSoma/naos-scuola/typechecker"
 	"github.com/llir/llvm/ir"
 	"github.com/llir/llvm/ir/constant"
+	"github.com/llir/llvm/ir/types"
 	"github.com/llir/llvm/ir/value"
 )
 
@@ -114,15 +115,7 @@ func (g *Gen) parseVariableDeclaration(decl *ast.VarDeclaration, info *typecheck
 		g.ctx.ErrorfAt(diag.KindInternal, decl.Span(), "no symbol for variable %q", decl.Name)
 		return false
 	}
-	typ := g.llvmType(sym.Type)
-
-	// the initializer is a constant expression (literals, other globals)
-	init := g.genConstExpr(decl.Value, info)
-	if init == nil {
-		init = constant.NewZeroInitializer(typ)
-	}
-
-	g.module.NewGlobalDef(decl.Name, init)
+	g.defineGlobal(decl.Name, sym.Type, decl.Value, info)
 	return true
 }
 
@@ -132,13 +125,52 @@ func (g *Gen) parseConstDeclaration(decl *ast.ConstDeclaration, info *typechecke
 		g.ctx.ErrorfAt(diag.KindInternal, decl.Span(), "no symbol for constant %q", decl.Name)
 		return false
 	}
-	typ := g.llvmType(sym.Type)
+	g.defineGlobal(decl.Name, sym.Type, decl.Value, info)
+	return true
+}
 
-	init := g.genConstExpr(decl.Value, info)
+// defineGlobal defines a top-level variable / constant. If the initializer
+// is a compile-time constant it is used directly; otherwise the global is
+// defined with a zeroinitializer and scheduled for runtime initialization
+// by the global constructor (see generateGlobalInit).
+func (g *Gen) defineGlobal(name string, typ typechecker.Type, initExpr ast.Expression, info *typechecker.Info) {
+	llvmTyp := g.llvmType(typ)
+
+	init := g.genConstExpr(initExpr, info)
 	if init == nil {
-		init = constant.NewZeroInitializer(typ)
+		// not a compile-time constant: initialize it at runtime
+		gl := g.module.NewGlobalDef(name, constant.NewZeroInitializer(llvmTyp))
+		g.globalInits = append(g.globalInits, globalInit{global: gl, value: initExpr})
+		return
 	}
 
-	g.module.NewGlobalDef(decl.Name, init)
-	return true
+	g.module.NewGlobalDef(name, init)
+}
+
+// generateGlobalInit emits a __naos_global_init function that stores the
+// runtime initializers into their globals, and registers it in
+// @llvm.global_ctors so it runs before main.
+func (g *Gen) generateGlobalInit(info *typechecker.Info) {
+	ctor := g.module.NewFunc("__naos_global_init", types.Void)
+	entry := ctor.NewBlock("entry")
+
+	g.entry = entry
+	defer func() { g.entry = nil }()
+
+	for _, gi := range g.globalInits {
+		val := g.genExpr(gi.value, info)
+		entry.NewStore(val, gi.global)
+	}
+	entry.NewRet(nil) // "ret void"
+
+	// @llvm.global_ctors = [ { i32 0, ptr @__naos_global_init, ptr null } ]
+	ctorPtrType := ctor.Type() // pointer to the function
+	entryType := types.NewStruct(types.I32, ctorPtrType, types.NewPointer(types.Void))
+	ctorEntry := constant.NewStruct(entryType,
+		constant.NewInt(types.I32, 0),
+		ctor,
+		constant.NewNull(types.NewPointer(types.Void)),
+	)
+	ctorsType := types.NewArray(1, entryType)
+	g.module.NewGlobalDef("llvm.global_ctors", constant.NewArray(ctorsType, ctorEntry))
 }

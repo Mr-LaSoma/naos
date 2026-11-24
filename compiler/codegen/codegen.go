@@ -8,12 +8,14 @@ import (
 	"github.com/llir/llvm/ir/value"
 )
 
-// Gen is the LLVM IR generator. It walks the checked AST once and emits
-// an ir.Module. It works in two passes over the file:
+// Gen is the LLVM IR generator. It walks the checked AST and emits an
+// ir.Module. It works in three passes over the file:
 //
 //  1. declare: every function is declared (signature only) so that
 //     functions can call each other regardless of their order in the file
 //  2. bodies:   globals are defined and every function body is generated
+//  3. ctor:     a global constructor is emitted for any global whose
+//     initializer is not a compile-time constant (e.g. a function call)
 type Gen struct {
 	ctx    *diag.Ctx
 	module *ir.Module
@@ -24,6 +26,17 @@ type Gen struct {
 	entry *ir.Block
 	// locals maps a local variable declaration to the value holding it.
 	locals map[ast.Node]value.Value
+
+	// globalInits holds globals whose initializer is not a compile-time
+	// constant. They are initialized at runtime by the generated
+	// __naos_global_init constructor.
+	globalInits []globalInit
+}
+
+// globalInit is a global that must be initialized at runtime.
+type globalInit struct {
+	global *ir.Global
+	value  ast.Expression
 }
 
 func NewGen(ctx *diag.Ctx) *Gen {
@@ -34,7 +47,7 @@ func NewGen(ctx *diag.Ctx) *Gen {
 	}
 }
 
-// GenerateFile runs both passes and returns the generated module.
+// GenerateFile runs all the passes and returns the generated module.
 func (g *Gen) GenerateFile(info *typechecker.Info) *ir.Module {
 	for _, decl := range info.File.Declarations {
 		if fd, ok := decl.(*ast.FunctionDeclaration); ok {
@@ -44,6 +57,10 @@ func (g *Gen) GenerateFile(info *typechecker.Info) *ir.Module {
 
 	for _, decl := range info.File.Declarations {
 		_ = g.parseTopLevelDeclaration(decl, info)
+	}
+
+	if len(g.globalInits) > 0 {
+		g.generateGlobalInit(info)
 	}
 
 	return g.module
