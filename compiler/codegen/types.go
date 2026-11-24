@@ -3,62 +3,126 @@ package codegen
 import (
 	"github.com/Mr-LaSoma/naos-scuola/ast"
 	"github.com/Mr-LaSoma/naos-scuola/diag"
+	"github.com/Mr-LaSoma/naos-scuola/typechecker"
+	"github.com/llir/llvm/ir/constant"
 	"github.com/llir/llvm/ir/types"
 )
 
-var archIntType = types.I64
-
-func (g *Gen) parseGenericType(typ ast.Type, value ast.Expression) types.Type {
-	switch typ.(type) {
-	case *ast.InferredType:
-		panic("inferred type not yet implemeted")
-	case *ast.BuiltinType:
-		builtin := g.parseBuiltinType(typ.(*ast.BuiltinType))
-		if builtin == nil {
-			return nil
+// llvmType converts a semantic type (the one the typechecker reasons
+// about) into the matching LLVM type. It is the single place where the
+// semantic -> LLVM type mapping lives.
+func (g *Gen) llvmType(t typechecker.Type) types.Type {
+	switch t := t.(type) {
+	case *typechecker.Basic:
+		return g.llvmBasic(t)
+	case *typechecker.Signature:
+		params := make([]types.Type, len(t.Params))
+		for i, p := range t.Params {
+			params[i] = g.llvmType(p)
 		}
-		return builtin
-
-	case *ast.WordType:
-		panic("word type not yet implemented")
+		return types.NewFunc(g.llvmType(t.Result), params...)
 	}
 
-	g.ctx.ErrorfAt(
-		diag.KindInternal, typ.Span(),
-		"unexpected generic type %v", typ,
-	)
-	return nil
+	g.ctx.ErrorfAt(diag.KindInternal, diag.Span{}, "unexpected semantic type %v", t)
+	return types.Void
 }
 
-func (g *Gen) parseBuiltinType(typ *ast.BuiltinType) types.Type {
-	switch typ.Name {
-	case "i8", "u8":
-		return types.I8
-	case "i16", "u16":
-		return types.I16
-	case "i32", "u32":
-		return types.I32
-	case "i64", "u64":
-		return types.I64
-	case "i128", "u128":
-		return types.I128
-	case "int", "uint":
-		return archIntType
-	case "f16":
-		return types.Half
-	case "f32":
-		return types.Float
-	case "f64":
-		return types.Double
-	case "bool":
-		return types.I1
-	case "void":
+func (g *Gen) llvmBasic(b *typechecker.Basic) types.Type {
+	switch b.Kind {
+	case typechecker.KindVoid:
 		return types.Void
+	case typechecker.KindBool:
+		return types.I1
+	case typechecker.KindInt:
+		switch b.Bits {
+		case 8:
+			return types.I8
+		case 16:
+			return types.I16
+		case 32:
+			return types.I32
+		case 64:
+			return types.I64
+		case 128:
+			return types.I128
+		}
+	case typechecker.KindUint:
+		switch b.Bits {
+		case 8:
+			return types.I8
+		case 16:
+			return types.I16
+		case 32:
+			return types.I32
+		case 64:
+			return types.I64
+		case 128:
+			return types.I128
+		}
+	case typechecker.KindFloat:
+		switch b.Bits {
+		case 16:
+			return types.Half
+		case 32:
+			return types.Float
+		case 64:
+			return types.Double
+		}
 	}
 
-	g.ctx.ErrorfAt(
-		diag.KindInternal, typ.Span(),
-		"unexpected builtin type %v", typ,
-	)
+	g.ctx.ErrorfAt(diag.KindInternal, diag.Span{}, "unexpected basic type %v", b)
+	return types.Void
+}
+
+// genConstExpr generates a constant for a global initializer. It only
+// supports the expressions that are legal in a constant context:
+// literals and references to other globals. Anything else returns nil
+// (the caller falls back to a zeroinitializer).
+func (g *Gen) genConstExpr(e ast.Expression, info *typechecker.Info) constant.Constant {
+	switch e := e.(type) {
+	case *ast.IntegerExpression:
+		t, ok := g.llvmType(info.TypeOf(e)).(*types.IntType)
+		if !ok {
+			return nil
+		}
+		c, err := constant.NewIntFromString(t, e.Value)
+		if err != nil {
+			g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "invalid integer literal %q", e.Value)
+			return nil
+		}
+		return c
+
+	case *ast.FloatExpression:
+		t, ok := g.llvmType(info.TypeOf(e)).(*types.FloatType)
+		if !ok {
+			return nil
+		}
+		c, err := constant.NewFloatFromString(t, e.Value)
+		if err != nil {
+			g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "invalid float literal %q", e.Value)
+			return nil
+		}
+		return c
+
+	case *ast.BoolExpression:
+		return constant.NewBool(e.Value)
+
+	case *ast.WordExpression:
+		// a reference to another global variable / constant
+		sym := info.Referenced(e)
+		if sym == nil {
+			return nil
+		}
+		for _, gl := range g.module.Globals {
+			if gl.Name() == sym.Name {
+				return gl
+			}
+		}
+		return nil
+
+	case *ast.ZeroValueExpression:
+		return constant.NewZeroInitializer(g.llvmType(info.TypeOf(e)))
+	}
+
 	return nil
 }

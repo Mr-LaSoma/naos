@@ -14,17 +14,15 @@ func main() {
 	ctx := &diag.Ctx{
 		Src: diag.NewSource("test", `
 var a: i8 = 0;
-var b: i16 = 0;
-var c: i32 = 0;
-var d: i64 = 0;
-var e: i128 = 0;
 var f: int = 0;
 var g: u8 = 0;
-var h: u16 = 0;
-var i: u32 = 0;
-var j: u64 = 0;
-var k: u128 = 0;
 var l: uint = 0;
+
+const r: int = b();
+
+fn b() -> int {
+	return 1;
+}
 `),
 	}
 
