@@ -119,6 +119,7 @@ func (c *Checker) checkVariable(
 	switch {
 	case declared != nil && zero:
 		t = declared // `var x: i8;`
+		c.info.types[value] = t
 	case declared != nil:
 		c.checkAssignable(value, declared)
 		t = declared

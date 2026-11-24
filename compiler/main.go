@@ -13,8 +13,11 @@ import (
 func main() {
 	ctx := &diag.Ctx{
 		Src: diag.NewSource("test", `
-var a: int = b();
-fn b() -> int { return 0; }
+var a: int;
+
+fn main() -> i32 {
+	return 0;
+}
 `),
 	}
 
