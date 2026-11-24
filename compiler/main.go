@@ -15,7 +15,7 @@ func main() {
 		Src: diag.NewSource("test", `
 var a: int;
 
-fn main() -> i32 {
+fn main() -> uint {
 	return 0;
 }
 `),
@@ -42,7 +42,6 @@ func renderErrorsIfAny(ctx *diag.Ctx) {
 			}
 			fmt.Println(e.Render(diag.ColorAlways))
 		}
-
 		if gotErr {
 			os.Exit(1)
 		}
