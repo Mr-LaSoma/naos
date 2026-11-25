@@ -1,6 +1,19 @@
 package main
 
 import (
+	"log"
+
+	"github.com/Mr-LaSoma/naos-scuola/cli"
+)
+
+func main() {
+	if err := cli.Run(); err != nil {
+		log.Fatalln(err)
+	}
+}
+
+/*
+import (
 	"fmt"
 	"os"
 
@@ -13,10 +26,14 @@ import (
 func main() {
 	ctx := &diag.Ctx{
 		Src: diag.NewSource("test", `
-var a: int;
+const a: int = b();
 
-fn main() -> uint {
-	return 0;
+fn b() -> int {
+	return 1;
+}
+
+fn main() -> int {
+	return a;
 }
 `),
 	}
@@ -47,3 +64,4 @@ func renderErrorsIfAny(ctx *diag.Ctx) {
 		}
 	}
 }
+*/

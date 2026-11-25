@@ -2,5 +2,5 @@
 
 define i64 @main() {
 entry:
-    ret i64 1
+        ret i64 67
 }

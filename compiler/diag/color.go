@@ -2,6 +2,7 @@ package diag
 
 import (
 	"os"
+	"strings"
 
 	"golang.org/x/term"
 )
@@ -47,6 +48,19 @@ func colorEnabled(mode ColorMode) bool {
 	}
 
 	return term.IsTerminal(int(os.Stdout.Fd()))
+}
+
+// ModeFromString returns the corrisponding ColorMode
+// from the given string, returns always ColorAuto if string
+// is invalid.
+func ModeFromString(mode string) ColorMode {
+	switch strings.ToLower(mode) {
+	case "always":
+		return ColorAlways
+	case "never":
+		return ColorNever
+	}
+	return ColorAuto
 }
 
 // paint wraps a given string 's' in the given ANSI codes, or returns it
