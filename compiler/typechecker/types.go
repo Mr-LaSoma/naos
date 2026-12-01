@@ -108,6 +108,20 @@ type Pointer struct {
 
 func (p *Pointer) String() string { return "*" + p.Inner.String() }
 
+// NamedType is a user-defined type created with "type B :: T" (new type).
+// It is a distinct type from its base T: a value of type B is not
+// interchangeable with a value of type T without an explicit conversion.
+//
+// NOTE: an alias ("type A = T") does NOT create a NamedType: the symbol
+// of A points directly to the resolved type of T, so A and T are the
+// same type.
+type NamedType struct {
+	Name string
+	Base Type
+}
+
+func (n *NamedType) String() string { return n.Name }
+
 // Signature is the type of a function. It is already a Type so that
 // function values / function pointers can be added later for free.
 type Signature struct {
@@ -151,6 +165,10 @@ func Identical(a, b Type) bool {
 	case *Pointer:
 		y, ok := b.(*Pointer)
 		return ok && Identical(x.Inner, y.Inner)
+
+	case *NamedType:
+		y, ok := b.(*NamedType)
+		return ok && x.Name == y.Name
 	}
 
 	return false

@@ -69,8 +69,31 @@ export const RULE_DECLARATIONS = {
         field("type", $._type),
     ),
 
+
+    // +---------------+
+    // | Type Decl     |
+    // +---------------+
+    // type A = T;   -> alias: A is another name for T
+    // type B :: T;  -> new type: B is a distinct type built on T
+
+    type_declaration: $ => seq(
+        KEYWORDS.type,
+        field("name", $.identifier),
+        choice(
+            seq(
+                '=',
+                field("type", $._type),
+            ),
+            seq(
+                '::',
+                field("type", $._type),
+            ),
+        ),
+        ';',
+    ),
+
     _top_level_declaration: $ => choice(
         $.var_declaration, $.const_declaration,
-        $.function_declaration
+        $.function_declaration, $.type_declaration
     ),
 }

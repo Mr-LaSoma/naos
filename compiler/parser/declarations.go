@@ -36,6 +36,13 @@ func (p *Parser) parseTopLevelDeclaration(node *ts.Node) ast.Declaration {
 			return nil
 		}
 		return d
+
+	case TypeDeclaration:
+		d := p.parseTypeDeclaration(node)
+		if d == nil {
+			return nil
+		}
+		return d
 	}
 
 	p.ctx.Errorf(
@@ -233,5 +240,58 @@ func (p *Parser) parseFunctionDeclaration(node *ts.Node) *ast.FunctionDeclaratio
 		ReturnType: returnType,
 		Body:       bodyBlock,
 		Span_:      diag.SpanFromNode(node, p.ctx.Src),
+	}
+}
+
+// parseTypeDeclaration parses a type declaration ("type_declaration").
+//
+// The grammar is: type NAME (= | ::) TYPE ;
+// The operator is an anonymous child, so it is found by scanning the
+// children for the first one that is not named and is not the name.
+func (p *Parser) parseTypeDeclaration(node *ts.Node) *ast.TypeDeclaration {
+	nameNode := node.ChildByFieldName("name")
+	if nameNode == nil {
+		p.ctx.Errorf(
+			diag.KindSyntax, node,
+			"expected type name after 'type'",
+		)
+		return nil
+	}
+
+	typeNode := node.ChildByFieldName("type")
+	if typeNode == nil {
+		p.ctx.Errorf(
+			diag.KindSyntax, node,
+			"expected a type after the type declaration operator",
+		)
+		return nil
+	}
+
+	declType := p.parseGenericType(typeNode)
+	if declType == nil {
+		return nil
+	}
+
+	// find the operator: the anonymous child that is "=" or "::"
+	// (the other anonymous children are the "type" keyword and ";")
+	alias := false
+	for i := uint(0); i < node.ChildCount(); i++ {
+		child := node.Child(i)
+		if child == nil || child.IsNamed() {
+			continue
+		}
+		switch string(child.Utf8Text(p.ctx.Src.Bytes())) {
+		case "=":
+			alias = true
+		case "::":
+			alias = false
+		}
+	}
+
+	return &ast.TypeDeclaration{
+		Name:  nameNode.Utf8Text(p.ctx.Src.Bytes()),
+		Type:  declType,
+		Alias: alias,
+		Span_: diag.SpanFromNode(node, p.ctx.Src),
 	}
 }

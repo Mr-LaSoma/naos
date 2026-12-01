@@ -108,3 +108,25 @@ var z: **i64;
         type: (pointer_type
             type: (pointer_type
                 type: (builtin_type)))))
+
+==========
+Type Declaration Test
+==========
+
+type A = i32;
+type B :: i64;
+type C = *f32;
+
+---
+
+(source_file
+    (type_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (type_declaration
+        name: (identifier)
+        type: (builtin_type))
+    (type_declaration
+        name: (identifier)
+        type: (pointer_type
+            type: (builtin_type))))

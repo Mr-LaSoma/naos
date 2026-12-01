@@ -117,7 +117,7 @@ func (c *Checker) CheckFile(f *ast.File) *Info {
 	}
 	c.info.File = f
 
-	// future: c.collectTypes(f) goes here (structs, aliases...)
+	c.collectTypes(f)
 	c.collectFunctions(f)
 	c.checkGlobals(f)
 	c.checkFunctionBodies(f)

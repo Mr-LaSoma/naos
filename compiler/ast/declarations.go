@@ -49,6 +49,31 @@ func (d *ConstDeclaration) String() string {
 	)
 }
 
+// TypeDeclaration is the AST Declaration for a type declaration.
+// in the tree-sitter grammar is called "type_declaration".
+//
+// There are two forms:
+//   - Alias:   `type A = T;`  A is another name for T (same type)
+//   - NewType: `type B :: T;` B is a distinct type built on T
+type TypeDeclaration struct {
+	Name  string
+	Type  Type
+	Alias bool // true for `=`, false for `::`
+	Span_ diag.Span
+}
+
+// implementations
+
+func (d *TypeDeclaration) Span() diag.Span { return d.Span_ }
+func (d *TypeDeclaration) Declaration()    {}
+func (d *TypeDeclaration) String() string {
+	op := "::"
+	if d.Alias {
+		op = "="
+	}
+	return fmt.Sprintf("type %s %s %s;", d.Name, op, d.Type.String())
+}
+
 // FunctionParameter is the AST Node for function
 // parameters, this could be used as a simple struct,
 // but we decided to implement the Node interface anyway

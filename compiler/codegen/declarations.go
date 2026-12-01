@@ -25,6 +25,10 @@ func (g *Gen) parseTopLevelDeclaration(decl ast.Declaration, info *typechecker.I
 
 	case *ast.FunctionDeclaration:
 		return g.generateFunctionBody(decl, info)
+
+	case *ast.TypeDeclaration:
+		// type declarations (aliases and new types) generate no LLVM code
+		return true
 	}
 
 	g.ctx.ErrorfAt(

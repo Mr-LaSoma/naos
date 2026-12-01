@@ -17,6 +17,9 @@ func (g *Gen) llvmType(t typechecker.Type) types.Type {
 		return g.llvmBasic(t)
 	case *typechecker.Pointer:
 		return types.NewPointer(g.llvmType(t.Inner))
+	case *typechecker.NamedType:
+		// a new type has the same LLVM representation as its base type
+		return g.llvmType(t.Base)
 	case *typechecker.Signature:
 		params := make([]types.Type, len(t.Params))
 		for i, p := range t.Params {

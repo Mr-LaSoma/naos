@@ -7,4 +7,5 @@ export const KEYWORDS = {
     const: "const",
     fn: "fn",
     return: "return",
+    type: "type",
 }

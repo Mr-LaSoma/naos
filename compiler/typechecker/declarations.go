@@ -2,6 +2,63 @@ package typechecker
 
 import "github.com/Mr-LaSoma/naos-scuola/ast"
 
+// +-------------------+
+// | Pass 0: type decls |
+// +-------------------+
+
+// collectTypes declares every type of the file (aliases and new types).
+// It runs before collectFunctions so that function signatures and global
+// variables can already refer to user defined types.
+//
+// NOTE: types are resolved in source order, so a type can only refer to
+// types declared before it (forward references between types are not
+// supported yet).
+func (c *Checker) collectTypes(f *ast.File) {
+	for _, d := range f.Declarations {
+		if td, ok := d.(*ast.TypeDeclaration); ok {
+			c.declareType(td)
+		}
+	}
+}
+
+// declareType resolves the base type of a type declaration and binds the
+// name in the global scope.
+//
+//   - alias  ("type A = T"):  the symbol points directly to the resolved
+//     type of T, so A and T are the same type.
+//   - new type ("type B :: T"): the symbol points to a NamedType wrapping
+//     the resolved type of T, so B is a distinct type.
+func (c *Checker) declareType(td *ast.TypeDeclaration) {
+	base := c.resolveType(td.Type)
+	if base == Invalid {
+		return // the error was already reported by resolveType
+	}
+
+	var t Type
+	if td.Alias {
+		t = base
+	} else {
+		t = &NamedType{Name: td.Name, Base: base}
+	}
+
+	sym := &Symbol{Name: td.Name, Kind: SymType, Type: t, Decl: td, Span: td.Span()}
+
+	prev := c.global.LookupLocal(td.Name)
+	switch {
+	case prev == nil:
+		c.global.Insert(sym)
+		c.info.defs[td] = sym
+
+	case prev.Kind == SymType:
+		c.errorf(td.Span(), "type %q is already defined", td.Name)
+		c.notef(prev.Span, "previous definition of %q is here", td.Name)
+
+	default:
+		c.errorf(td.Span(), "%q is already declared as a %s", td.Name, prev.Kind)
+		c.notef(prev.Span, "previous declaration of %q is here", td.Name)
+	}
+}
+
 // +--------------------------+
 // | Pass 1: function headers |
 // +--------------------------+
