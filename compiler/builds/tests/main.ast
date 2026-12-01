@@ -6,7 +6,7 @@ fn one() -> @builtin(int) {
 	return 1;
 }
 
-fn same(; n: @builtin(int)) -> @builtin(int) {
+fn same(n: @builtin(int)) -> @builtin(int) {
 	return n;
 }
 

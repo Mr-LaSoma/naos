@@ -112,7 +112,7 @@ func (d *FunctionDeclaration) Declaration()    {}
 func (d *FunctionDeclaration) String() string {
 	var sb strings.Builder
 	for i, p := range d.Parameters {
-		if i != len(d.Parameters) {
+		if i != 0 {
 			sb.WriteString("; ")
 		}
 		sb.WriteString(p.String())
