@@ -12,12 +12,14 @@ import (
 	"github.com/Mr-LaSoma/naos-scuola/diag"
 	"github.com/Mr-LaSoma/naos-scuola/parser"
 	"github.com/Mr-LaSoma/naos-scuola/typechecker"
+	"github.com/llir/llvm/ir"
 	"github.com/spf13/cobra"
 )
 
 var (
 	emitFormat string
 	outputPath string
+	clangFlags string
 )
 
 var buildCmd = &cobra.Command{
@@ -35,112 +37,184 @@ var buildCmd = &cobra.Command{
 	},
 	RunE: func(cmd *cobra.Command, args []string) error {
 		filePath := resolveSourcePath(args[0])
-		outPath := outputPath
-		if outPath == "" {
-			outPath = strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath))
-			outPath = ensureExeExt(outPath)
-		}
+		// default output goes next to the source file
+		dir := filepath.Dir(filePath)
+		base := strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath))
 
-		ok, err := compileToBinary(filePath, outPath)
-		if !ok {
-			return err
+		switch emitFormat {
+		case "ast":
+			outPath := outputPath
+			if outPath == "" {
+				outPath = filepath.Join(dir, base+".ast")
+			}
+			return emitAST(filePath, outPath)
+		case "ir":
+			outPath := outputPath
+			if outPath == "" {
+				outPath = filepath.Join(dir, base+".ll")
+			}
+			return emitIR(filePath, outPath)
+		default:
+			outPath := outputPath
+			if outPath == "" {
+				outPath = filepath.Join(dir, ensureExeExt(base))
+			}
+			return compileToBinary(filePath, outPath)
 		}
-		return nil
 	},
 }
 
-// Compiles to binary a given file by the path and output path.
-// if the method fails in any way it returns false and the error
-func compileToBinary(srcInput string, outPath string) (ok bool, err error) {
-	srcInput = resolveSourcePath(srcInput)
-	b, err := os.ReadFile(srcInput)
+// +------------------+
+// | Pipeline helpers |
+// +------------------+
+
+// runPipeline runs parse → typecheck → codegen and returns the LLVM module.
+// Diagnostics are printed as they are produced; a non-nil error means the
+// pipeline was aborted.
+func runPipeline(srcPath string) (*ir.Module, error) {
+	b, err := os.ReadFile(srcPath)
 	if err != nil {
-		return false, fmt.Errorf("failed to read source file: %w", err)
+		return nil, fmt.Errorf("cannot read source file: %w", err)
 	}
 
-	ctx := &diag.Ctx{Src: diag.NewSource(srcInput, string(b))}
+	ctx := &diag.Ctx{Src: diag.NewSource(srcPath, string(b))}
 
-	ast := parser.Parse(parser.Config{}, ctx)
-	if handleDiagnostics(ctx) {
-		return false, nil
+	f := parser.Parse(parser.Config{}, ctx)
+	if err := reportDiagnostics(ctx); err != nil {
+		return nil, err
 	}
 
-	irInput := typechecker.Check(typechecker.Config{}, ctx, ast)
-	if handleDiagnostics(ctx) {
-		return false, nil
+	info := typechecker.Check(typechecker.Config{}, ctx, f)
+	if err := reportDiagnostics(ctx); err != nil {
+		return nil, err
 	}
 
-	module := codegen.Generate(ctx, irInput)
-	if handleDiagnostics(ctx) {
-		return false, nil
+	module := codegen.Generate(ctx, info)
+	if err := reportDiagnostics(ctx); err != nil {
+		return nil, err
 	}
 
-	// Temporary file LL
+	return module, nil
+}
+
+// emitAST writes the parsed AST to outPath.
+func emitAST(srcPath, outPath string) error {
+	b, err := os.ReadFile(srcPath)
+	if err != nil {
+		return fmt.Errorf("cannot read source file: %w", err)
+	}
+
+	ctx := &diag.Ctx{Src: diag.NewSource(srcPath, string(b))}
+	f := parser.Parse(parser.Config{}, ctx)
+	if err := reportDiagnostics(ctx); err != nil {
+		return err
+	}
+
+	if err := os.WriteFile(outPath, []byte(f.String()+"\n"), 0644); err != nil {
+		return fmt.Errorf("cannot write AST to %s: %w", outPath, err)
+	}
+	return nil
+}
+
+// emitIR writes the LLVM IR to outPath.
+func emitIR(srcPath, outPath string) error {
+	module, err := runPipeline(srcPath)
+	if err != nil {
+		return err
+	}
+
+	if err := os.WriteFile(outPath, []byte(fmt.Sprint(module)+"\n"), 0644); err != nil {
+		return fmt.Errorf("cannot write IR to %s: %w", outPath, err)
+	}
+	return nil
+}
+
+// compileToBinary runs the full pipeline and then invokes clang to produce
+// an executable at outPath.
+func compileToBinary(srcPath, outPath string) error {
+	module, err := runPipeline(srcPath)
+	if err != nil {
+		return err
+	}
+
 	tmpLL, err := os.CreateTemp("", "naos-*.ll")
 	if err != nil {
-		return false, fmt.Errorf("IR file creation error: %w", err)
+		return fmt.Errorf("cannot create temp IR file: %w", err)
 	}
 	llPath := tmpLL.Name()
 	defer os.Remove(llPath)
 
 	if _, err := tmpLL.WriteString(fmt.Sprint(module)); err != nil {
 		tmpLL.Close()
-		return false, fmt.Errorf("IR writing error: %w", err)
+		return fmt.Errorf("cannot write IR: %w", err)
 	}
 	tmpLL.Close()
 
-	// Actual compilation
 	clangArgs := []string{llPath, "-o", outPath}
 	if clangFlags != "" {
 		clangArgs = append(clangArgs, strings.Fields(clangFlags)...)
 	}
 
-	clangCmd := exec.Command("clang", clangArgs...)
-	if out, err := clangCmd.CombinedOutput(); err != nil {
-		return false, fmt.Errorf("clang compilation error: %w\n%s", err, string(out))
+	out, err := exec.Command("clang", clangArgs...).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("clang: %w\n%s", err, out)
 	}
 
-	return true, nil
+	return nil
 }
+
+// +--------------+
+// | Diagnostics  |
+// +--------------+
+
+// reportDiagnostics prints the diagnostics in ctx (respecting the
+// --ignore-* flags) and returns a non-nil error if any blocking error
+// was present.
+func reportDiagnostics(ctx *diag.Ctx) error {
+	if len(ctx.Errs) == 0 {
+		return nil
+	}
+
+	hasBlockingErr := false
+	for _, e := range ctx.Errs {
+		switch e.Severity {
+		case diag.SeverityError:
+			hasBlockingErr = true
+			if isIgnoreErr {
+				continue
+			}
+		case diag.SeverityWarning:
+			if isIgnoreWarn {
+				continue
+			}
+		case diag.SeverityNote:
+			if isIgnoreNote {
+				continue
+			}
+		}
+
+		if isVerboseOutput {
+			fmt.Fprintln(os.Stderr, e.Render(diag.ModeFromString(colorMode)))
+		} else {
+			fmt.Fprintln(os.Stderr, e)
+		}
+	}
+
+	if hasBlockingErr {
+		return fmt.Errorf("compilation failed")
+	}
+	return nil
+}
+
+// +-----------+
+// | Helpers   |
+// +-----------+
 
 func ensureExeExt(path string) string {
 	if runtime.GOOS == "windows" && !strings.HasSuffix(strings.ToLower(path), ".exe") {
 		return path + ".exe"
 	}
 	return path
-}
-
-// handleDiagnostics stampa i messaggi rispettando i flag (--ignoreWarn, ecc.)
-// e restituisce true se ci sono errori bloccanti.
-func handleDiagnostics(ctx *diag.Ctx) bool {
-	if len(ctx.Errs) == 0 {
-		return false
-	}
-
-	hasBlockingErr := false
-	for _, e := range ctx.Errs {
-		if e.Severity == diag.SeverityError {
-			hasBlockingErr = true
-			if isIgnoreErr {
-				continue
-			}
-		}
-		if e.Severity == diag.SeverityWarning && isIgnoreWarn {
-			continue
-		}
-		if e.Severity == diag.SeverityNote && isIgnoreNote {
-			continue
-		}
-
-		if isVerboseOutput {
-			fmt.Println(e.Render(diag.ModeFromString(colorMode)))
-		} else {
-			fmt.Println(e)
-		}
-	}
-	ctx.Errs = nil
-
-	return hasBlockingErr
 }
 
 func resolveSourcePath(input string) string {
@@ -152,10 +226,8 @@ func resolveSourcePath(input string) string {
 }
 
 func init() {
-	buildCmd.Flags().BoolVar(&isIgnoreWarn, "ignore-warn", false, "Suppress warnings in the output")
-	buildCmd.Flags().BoolVar(&isIgnoreNote, "ignore-note", false, "Suppress notes in the output")
-	buildCmd.Flags().BoolVar(&isIgnoreErr, "ignore-err", false, "Suppress error messages in the output")
-
-	buildCmd.Flags().StringVarP(&emitFormat, "emit", "e", "exec", "Output format (ir|ast|exec)")
-	buildCmd.Flags().StringVarP(&outputPath, "output", "o", "", "Output file path")
+	f := buildCmd.Flags()
+	f.StringVarP(&emitFormat, "emit", "e", "exec", "Output format (ir|ast|exec)")
+	f.StringVarP(&outputPath, "output", "o", "", "Output file path (default: <name> for exec, <name>.ast for ast, <name>.ll for ir)")
+	f.StringVar(&clangFlags, "clang-flags", "", "Extra flags to pass to clang (e.g. \"-O2 -Wall\")")
 }

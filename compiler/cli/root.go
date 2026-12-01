@@ -7,12 +7,11 @@ import (
 )
 
 var (
-	clangFlags      string
+	isVerboseOutput bool
+	colorMode       string
 	isIgnoreWarn    bool
 	isIgnoreNote    bool
 	isIgnoreErr     bool
-	isVerboseOutput bool
-	colorMode       string
 )
 
 var rootCmd = &cobra.Command{
@@ -43,5 +42,4 @@ func init() {
 	rootCmd.PersistentFlags().BoolVar(&isIgnoreWarn, "ignore-warn", false, "Suppress warnings in the output")
 	rootCmd.PersistentFlags().BoolVar(&isIgnoreNote, "ignore-note", false, "Suppress notes in the output")
 	rootCmd.PersistentFlags().BoolVar(&isIgnoreErr, "ignore-err", false, "Suppress error messages in the output")
-	rootCmd.PersistentFlags().StringVar(&clangFlags, "clang-flags", "", "Extra flags to pass directly to clang (e.g. \"-O2 -Wall\")")
 }
