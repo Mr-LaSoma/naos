@@ -1,8 +1,0 @@
-fn test(x: int) -> int {
-    return x;
-}
-
-fn main() -> int {
-    var x: int = 67;
-    return test(x);
-}
