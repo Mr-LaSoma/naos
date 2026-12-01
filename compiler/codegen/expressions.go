@@ -97,9 +97,26 @@ func (g *Gen) genWord(e *ast.WordExpression, info *typechecker.Info) value.Value
 }
 
 // genCall generates a function call, evaluating the arguments first.
+// If the call is a type conversion (the name resolves to a type), it
+// simply returns the argument value: a NamedType has the same LLVM
+// representation as its base type, so the conversion is a no-op.
 func (g *Gen) genCall(e *ast.FunctionCallExpression, info *typechecker.Info) value.Value {
 	sym := info.Referenced(e)
-	if sym == nil || sym.Kind != typechecker.SymFunc {
+	if sym == nil {
+		g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "no symbol for %q", e.Name)
+		return constant.NewUndef(types.Void)
+	}
+
+	// a type conversion: just return the argument value
+	if sym.Kind == typechecker.SymType {
+		if len(e.Arguments) != 1 {
+			g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "conversion %q expects 1 argument", e.Name)
+			return constant.NewUndef(types.Void)
+		}
+		return g.genExpr(e.Arguments[0], info)
+	}
+
+	if sym.Kind != typechecker.SymFunc {
 		g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "no function symbol for %q", e.Name)
 		return constant.NewUndef(types.Void)
 	}

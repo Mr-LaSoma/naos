@@ -142,24 +142,38 @@ func (c *Checker) inferWord(e *ast.WordExpression) Type {
 
 // inferCall checks a call against the signature of the function and
 // returns its result type (possibly void).
+//
+// If the name resolves to a type instead of a function, the call is
+// treated as an explicit conversion (see inferConversion).
 func (c *Checker) inferCall(e *ast.FunctionCallExpression) Type {
 	sym := c.scope.Lookup(e.Name)
 
-	if sym == nil || sym.Kind != SymFunc {
-		if sym == nil {
-			c.errorf(e.Span(), "undefined function %q", e.Name)
-		} else {
-			c.errorf(e.Span(), "%q is a %s, not a function", e.Name, sym.Kind)
-			c.notef(sym.Span, "%q declared here", e.Name)
-		}
-		// still check the arguments so their own errors are reported
+	if sym == nil {
+		c.errorf(e.Span(), "undefined function %q", e.Name)
 		for _, arg := range e.Arguments {
 			c.inferValue(arg, nil)
 		}
 		return Invalid
 	}
 
-	c.info.uses[e] = sym
+	switch sym.Kind {
+	case SymFunc:
+		return c.inferFunctionCall(e, sym)
+	case SymType:
+		return c.inferConversion(e, sym)
+	default:
+		c.errorf(e.Span(), "%q is a %s, not a function", e.Name, sym.Kind)
+		c.notef(sym.Span, "%q declared here", e.Name)
+		for _, arg := range e.Arguments {
+			c.inferValue(arg, nil)
+		}
+		return Invalid
+	}
+}
+
+// inferFunctionCall checks a call against the signature of the function
+// and returns its result type (possibly void).
+func (c *Checker) inferFunctionCall(e *ast.FunctionCallExpression, sym *Symbol) Type {
 	sig := sym.Type.(*Signature)
 
 	if len(e.Arguments) != len(sig.Params) {
@@ -176,5 +190,30 @@ func (c *Checker) inferCall(e *ast.FunctionCallExpression) Type {
 		}
 	}
 
+	c.info.uses[e] = sym
 	return sig.Result
+}
+
+// inferConversion checks an explicit type conversion "T(x)" and returns
+// the target type. The conversion is a no-op at the LLVM level: a NamedType
+// has the same representation as its base type.
+func (c *Checker) inferConversion(e *ast.FunctionCallExpression, sym *Symbol) Type {
+	if len(e.Arguments) != 1 {
+		c.errorf(e.Span(), "conversion %q expects 1 argument, got %d",
+			e.Name, len(e.Arguments))
+		return Invalid
+	}
+
+	arg := e.Arguments[0]
+	from := c.inferValue(arg, nil)
+	to := sym.Type
+
+	if !Convertible(from, to) {
+		c.errorf(e.Span(), "cannot convert %s to %s", from, to)
+		c.notef(sym.Span, "%q declared here", e.Name)
+		return Invalid
+	}
+
+	c.info.uses[e] = sym
+	return to
 }

@@ -180,3 +180,28 @@ func Identical(a, b Type) bool {
 func Assignable(got, want Type) bool {
 	return Identical(got, want)
 }
+
+// Convertible reports whether a value of type from can be explicitly
+// converted to type to with the "T(x)" syntax.
+//
+// A conversion is allowed when one of the two types is a NamedType and
+// the other is its base type (or both are NamedTypes with the same base):
+//
+//	type B :: i32
+//	B(5)    // i32 -> B   ok
+//	i32(b) // B   -> i32 ok
+//
+// Conversions between two plain basic types (e.g. i32 -> i64) are NOT
+// allowed: only new types can be converted to/from their base.
+func Convertible(from, to Type) bool {
+	if from == Invalid || to == Invalid {
+		return false
+	}
+	if f, ok := from.(*NamedType); ok {
+		return Identical(f.Base, to)
+	}
+	if t, ok := to.(*NamedType); ok {
+		return Identical(from, t.Base)
+	}
+	return false
+}
