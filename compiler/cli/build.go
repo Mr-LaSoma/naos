@@ -78,21 +78,26 @@ func compileToBinary(srcInput string, outPath string) (ok bool, err error) {
 	// Temporary file LL
 	tmpLL, err := os.CreateTemp("", "naos-*.ll")
 	if err != nil {
-		return false, fmt.Errorf("errore creazione file IR: %w", err)
+		return false, fmt.Errorf("IR file creation error: %w", err)
 	}
 	llPath := tmpLL.Name()
 	defer os.Remove(llPath)
 
 	if _, err := tmpLL.WriteString(fmt.Sprint(module)); err != nil {
 		tmpLL.Close()
-		return false, fmt.Errorf("errore scrittura IR: %w", err)
+		return false, fmt.Errorf("IR writing error: %w", err)
 	}
 	tmpLL.Close()
 
-	// Compiles the executable
-	clangCmd := exec.Command("clang", llPath, "-o", outPath)
+	// Actual compilation
+	clangArgs := []string{llPath, "-o", outPath}
+	if clangFlags != "" {
+		clangArgs = append(clangArgs, strings.Fields(clangFlags)...)
+	}
+
+	clangCmd := exec.Command("clang", clangArgs...)
 	if out, err := clangCmd.CombinedOutput(); err != nil {
-		return false, fmt.Errorf("errore di compilazione clang: %w\n%s", err, string(out))
+		return false, fmt.Errorf("clang compilation error: %w\n%s", err, string(out))
 	}
 
 	return true, nil
