@@ -3,7 +3,9 @@ package cli
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 
 	"github.com/Mr-LaSoma/naos-scuola/codegen"
 	"github.com/Mr-LaSoma/naos-scuola/diag"
@@ -17,6 +19,7 @@ var (
 	isIgnoreNote bool
 	isIgnoreErr  bool
 	emitFormat   string
+	outputPath   string
 )
 
 var buildCmd = &cobra.Command{
@@ -59,13 +62,40 @@ var buildCmd = &cobra.Command{
 		if handleDiagnostics(ctx) {
 			return nil
 		}
+
 		if emitFormat == "ir" {
 			fmt.Println(module)
 			return nil
 		}
 
-		fmt.Println("caccia all'eseguibile, godo non lo troverai")
+		// actual compilation
+
+		outPath := outputPath
+		if outPath == "" {
+			outPath = strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath))
+		}
+
+		tmpLL, err := os.CreateTemp("", "naos-*.ll")
+		if err != nil {
+			return fmt.Errorf("error creation temporary file: %w", err)
+		}
+		llPath := tmpLL.Name()
+		defer os.Remove(llPath)
+
+		if _, err := tmpLL.WriteString(fmt.Sprint(module)); err != nil {
+			tmpLL.Close()
+			return fmt.Errorf("error while writing IR: %w", err)
+		}
+		tmpLL.Close()
+
+		clangCmd := exec.Command("clang", llPath, "-o", outPath)
+		if out, err := clangCmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("compilation error: %w\nOutput:\n%s", err, string(out))
+		}
+
+		fmt.Printf("compilation compleated: ./%s\n", outPath)
 		return nil
+
 	},
 }
 
@@ -116,4 +146,5 @@ func init() {
 	buildCmd.Flags().BoolVar(&isIgnoreErr, "ignore-err", false, "Suppress error messages in the output")
 
 	buildCmd.Flags().StringVarP(&emitFormat, "emit", "e", "exec", "Output format (ir|ast|exec)")
+	buildCmd.Flags().StringVarP(&outputPath, "output", "o", "", "Output file path")
 }
