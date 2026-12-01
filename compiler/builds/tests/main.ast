@@ -1,0 +1,19 @@
+fn zero() -> @builtin(int) {
+	return 0;
+}
+
+fn one() -> @builtin(int) {
+	return 1;
+}
+
+fn same(; n: @builtin(int)) -> @builtin(int) {
+	return n;
+}
+
+const x: @builtin(f32) = @zero;
+const is_int: @builtin(bool) = @zero;
+var zero_value: @builtin(int) = zero();
+fn main() -> @builtin(int) {
+	return same(, one());
+}
+

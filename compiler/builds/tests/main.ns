@@ -1,0 +1,11 @@
+fn zero() -> int { return 0; }
+fn one() -> int { return 1; }
+fn same(n: int) -> int { return n; }
+
+const x: f32;
+const is_int: bool;
+var zero_value: int = zero();
+
+fn main() -> int {
+    return same(one());
+}

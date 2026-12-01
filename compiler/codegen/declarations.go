@@ -6,6 +6,7 @@ import (
 	"github.com/Mr-LaSoma/naos-scuola/typechecker"
 	"github.com/llir/llvm/ir"
 	"github.com/llir/llvm/ir/constant"
+	"github.com/llir/llvm/ir/enum"
 	"github.com/llir/llvm/ir/types"
 	"github.com/llir/llvm/ir/value"
 )
@@ -167,14 +168,16 @@ func (g *Gen) generateGlobalInit(info *typechecker.Info) {
 	}
 	entry.NewRet(nil) // "ret void"
 
-	// @llvm.global_ctors = [ { i32 0, ptr @__naos_global_init, ptr null } ]
+	// @llvm.global_ctors = [ { i32 0, ptr @__naos_global_init, i8* null } ]
+	// NOTE: the third field must be i8*, not void* (void pointers are invalid in LLVM).
 	ctorPtrType := ctor.Type() // pointer to the function
-	entryType := types.NewStruct(types.I32, ctorPtrType, types.NewPointer(types.Void))
+	entryType := types.NewStruct(types.I32, ctorPtrType, types.I8Ptr)
 	ctorEntry := constant.NewStruct(entryType,
 		constant.NewInt(types.I32, 0),
 		ctor,
-		constant.NewNull(types.NewPointer(types.Void)),
+		constant.NewNull(types.I8Ptr),
 	)
 	ctorsType := types.NewArray(1, entryType)
-	g.module.NewGlobalDef("llvm.global_ctors", constant.NewArray(ctorsType, ctorEntry))
+	ctors := g.module.NewGlobalDef("llvm.global_ctors", constant.NewArray(ctorsType, ctorEntry))
+	ctors.Linkage = enum.LinkageAppending // required for intrinsic globals
 }
