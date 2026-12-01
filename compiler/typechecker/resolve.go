@@ -25,6 +25,17 @@ func (c *Checker) resolveType(t ast.Type) Type {
 			return Invalid
 		}
 		return sym.Type
+
+	case *ast.PointerType:
+		inner := c.resolveType(t.Inner)
+		if inner == Invalid {
+			return Invalid
+		}
+		if inner == Void {
+			c.errorf(t.Span(), "cannot form a pointer to void")
+			return Invalid
+		}
+		return &Pointer{Inner: inner}
 	}
 
 	c.internalf(t.Span(), "unexpected type node %T", t)

@@ -15,6 +15,8 @@ func (g *Gen) llvmType(t typechecker.Type) types.Type {
 	switch t := t.(type) {
 	case *typechecker.Basic:
 		return g.llvmBasic(t)
+	case *typechecker.Pointer:
+		return types.NewPointer(g.llvmType(t.Inner))
 	case *typechecker.Signature:
 		params := make([]types.Type, len(t.Params))
 		for i, p := range t.Params {

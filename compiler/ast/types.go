@@ -43,3 +43,17 @@ type BuiltinType struct {
 func (t *BuiltinType) Span() diag.Span { return t.Span_ }
 func (t *BuiltinType) Type()           {}
 func (t *BuiltinType) String() string  { return "@builtin(" + t.Name + ")" }
+
+// PointerType is used on pointer types, written as "*T" in the source.
+// The inner type can be any type (builtin, user defined, or another
+// pointer, so "**i32" is legal).
+type PointerType struct {
+	Inner Type
+	Span_ diag.Span
+}
+
+// implementation
+
+func (t *PointerType) Span() diag.Span { return t.Span_ }
+func (t *PointerType) Type()           {}
+func (t *PointerType) String() string  { return "*" + t.Inner.String() }

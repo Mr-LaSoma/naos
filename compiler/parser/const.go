@@ -10,6 +10,7 @@ const (
 	ConstDeclaration                          // const_declaration
 	FunctionDeclaration                       // function_declaration
 	BuiltinType                               // builtin_type
+	PointerType                               // pointer_type
 	Identifier                                // identifier
 	IntegerLiteral                            // integer_literal
 	FloatLiteral                              // float_literal
@@ -30,6 +31,8 @@ func stringToKind(s string) TreeSitterNodeKind {
 		return FunctionDeclaration
 	case "builtin_type":
 		return BuiltinType
+	case "pointer_type":
+		return PointerType
 	case "identifier":
 		return Identifier
 	case "integer_literal":

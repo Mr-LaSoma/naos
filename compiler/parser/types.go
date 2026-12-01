@@ -18,6 +18,26 @@ func (p *Parser) parseGenericType(node *ts.Node) ast.Type {
 			Span_: diag.SpanFromNode(node, p.ctx.Src),
 		}
 
+	case PointerType:
+		inner := node.ChildByFieldName("type")
+		if inner == nil {
+			p.ctx.Errorf(
+				diag.KindInternal, node,
+				"pointer type without an inner type",
+			)
+			return nil
+		}
+
+		innerType := p.parseGenericType(inner)
+		if innerType == nil {
+			return nil
+		}
+
+		return &ast.PointerType{
+			Inner: innerType,
+			Span_: diag.SpanFromNode(node, p.ctx.Src),
+		}
+
 	case Identifier:
 		return &ast.WordType{
 			Name:  node.Utf8Text(p.ctx.Src.Bytes()),

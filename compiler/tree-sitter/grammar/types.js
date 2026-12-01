@@ -8,8 +8,14 @@ export const RULE_TYPES = {
         "void",
     ),
 
+    pointer_type: $ => seq(
+        '*',
+        field("type", $._type),
+    ),
+
     _type: $ => choice(
         $.builtin_type,
         $.identifier,
+        $.pointer_type,
     ),
 }

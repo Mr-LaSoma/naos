@@ -83,3 +83,28 @@ var x: something;
     (var_declaration
         name: (identifier)
         type: (identifier)))
+
+==========
+Pointer Type Test
+==========
+
+var x: *i32;
+var y: *something;
+var z: **i64;
+
+---
+
+(source_file
+    (var_declaration
+        name: (identifier)
+        type: (pointer_type
+            type: (builtin_type)))
+    (var_declaration
+        name: (identifier)
+        type: (pointer_type
+            type: (identifier)))
+    (var_declaration
+        name: (identifier)
+        type: (pointer_type
+            type: (pointer_type
+                type: (builtin_type)))))

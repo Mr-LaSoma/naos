@@ -100,6 +100,14 @@ var BuiltinTypes = func() map[string]*Basic {
 	return m
 }()
 
+// Pointer is the type of a pointer, written as "*T" in the source.
+// The inner type can be any type, including another Pointer.
+type Pointer struct {
+	Inner Type
+}
+
+func (p *Pointer) String() string { return "*" + p.Inner.String() }
+
 // Signature is the type of a function. It is already a Type so that
 // function values / function pointers can be added later for free.
 type Signature struct {
@@ -139,6 +147,10 @@ func Identical(a, b Type) bool {
 			}
 		}
 		return Identical(x.Result, y.Result)
+
+	case *Pointer:
+		y, ok := b.(*Pointer)
+		return ok && Identical(x.Inner, y.Inner)
 	}
 
 	return false
