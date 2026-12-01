@@ -15,9 +15,6 @@ import (
 )
 
 var (
-	isIgnoreWarn bool
-	isIgnoreNote bool
-	isIgnoreErr  bool
 	emitFormat   string
 	outputPath   string
 )
@@ -37,66 +34,66 @@ var buildCmd = &cobra.Command{
 	},
 	RunE: func(cmd *cobra.Command, args []string) error {
 		filePath := resolveSourcePath(args[0])
-		b, err := os.ReadFile(filePath)
-		if err != nil {
-			return fmt.Errorf("failed to read source file: %w", err)
-		}
-
-		ctx := &diag.Ctx{Src: diag.NewSource(filePath, string(b))}
-
-		ast := parser.Parse(parser.Config{}, ctx)
-		if handleDiagnostics(ctx) {
-			return nil
-		}
-		if emitFormat == "ast" {
-			fmt.Println(ast)
-			return nil
-		}
-
-		irInput := typechecker.Check(typechecker.Config{}, ctx, ast)
-		if handleDiagnostics(ctx) {
-			return nil
-		}
-
-		module := codegen.Generate(ctx, irInput)
-		if handleDiagnostics(ctx) {
-			return nil
-		}
-
-		if emitFormat == "ir" {
-			fmt.Println(module)
-			return nil
-		}
-
-		// actual compilation
-
 		outPath := outputPath
 		if outPath == "" {
 			outPath = strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath))
 		}
 
-		tmpLL, err := os.CreateTemp("", "naos-*.ll")
-		if err != nil {
-			return fmt.Errorf("error creation temporary file: %w", err)
+		ok, err := compileToBinary(filePath, outPath)
+		if !ok {
+			return err
 		}
-		llPath := tmpLL.Name()
-		defer os.Remove(llPath)
-
-		if _, err := tmpLL.WriteString(fmt.Sprint(module)); err != nil {
-			tmpLL.Close()
-			return fmt.Errorf("error while writing IR: %w", err)
-		}
-		tmpLL.Close()
-
-		clangCmd := exec.Command("clang", llPath, "-o", outPath)
-		if out, err := clangCmd.CombinedOutput(); err != nil {
-			return fmt.Errorf("compilation error: %w\nOutput:\n%s", err, string(out))
-		}
-
-		fmt.Printf("compilation compleated: ./%s\n", outPath)
 		return nil
-
 	},
+}
+
+// Compiles to binary a given file by the path and output path.
+// if the method fails in any way it returns false and the error
+func compileToBinary(srcInput string, outPath string) (ok bool, err error) {
+	srcInput = resolveSourcePath(srcInput)
+	b, err := os.ReadFile(srcInput)
+	if err != nil {
+		return false, fmt.Errorf("failed to read source file: %w", err)
+	}
+
+	ctx := &diag.Ctx{Src: diag.NewSource(srcInput, string(b))}
+
+	ast := parser.Parse(parser.Config{}, ctx)
+	if handleDiagnostics(ctx) {
+		return false, nil
+	}
+
+	irInput := typechecker.Check(typechecker.Config{}, ctx, ast)
+	if handleDiagnostics(ctx) {
+		return false, nil
+	}
+
+	module := codegen.Generate(ctx, irInput)
+	if handleDiagnostics(ctx) {
+		return false, nil
+	}
+
+	// Temporary file LL
+	tmpLL, err := os.CreateTemp("", "naos-*.ll")
+	if err != nil {
+		return false, fmt.Errorf("errore creazione file IR: %w", err)
+	}
+	llPath := tmpLL.Name()
+	defer os.Remove(llPath)
+
+	if _, err := tmpLL.WriteString(fmt.Sprint(module)); err != nil {
+		tmpLL.Close()
+		return false, fmt.Errorf("errore scrittura IR: %w", err)
+	}
+	tmpLL.Close()
+
+	// Compiles the executable
+	clangCmd := exec.Command("clang", llPath, "-o", outPath)
+	if out, err := clangCmd.CombinedOutput(); err != nil {
+		return false, fmt.Errorf("errore di compilazione clang: %w\n%s", err, string(out))
+	}
+
+	return true, nil
 }
 
 // handleDiagnostics stampa i messaggi rispettando i flag (--ignoreWarn, ecc.)

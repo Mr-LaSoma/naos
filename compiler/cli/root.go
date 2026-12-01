@@ -7,6 +7,9 @@ import (
 )
 
 var (
+	isIgnoreWarn    bool
+	isIgnoreNote    bool
+	isIgnoreErr     bool
 	isVerboseOutput bool
 	colorMode       string
 )
@@ -31,8 +34,12 @@ func Run() error {
 }
 
 func init() {
-	rootCmd.AddCommand(versionCmd, buildCmd)
+	rootCmd.AddCommand(versionCmd, buildCmd, runCmd)
 
 	rootCmd.PersistentFlags().BoolVarP(&isVerboseOutput, "verbose", "v", false, "Enable verbose output")
 	rootCmd.PersistentFlags().StringVarP(&colorMode, "color", "c", "auto", "Color mode for output (always|never|auto)")
+
+	rootCmd.PersistentFlags().BoolVar(&isIgnoreWarn, "ignore-warn", false, "Suppress warnings in the output")
+	rootCmd.PersistentFlags().BoolVar(&isIgnoreNote, "ignore-note", false, "Suppress notes in the output")
+	rootCmd.PersistentFlags().BoolVar(&isIgnoreErr, "ignore-err", false, "Suppress error messages in the output")
 }
