@@ -12,59 +12,55 @@ import (
 	"github.com/spf13/cobra"
 )
 
-var isIgnoreWarn bool
-var isIgnoreNote bool
-var isIgnoreErr bool
-var emitFormat string
+var (
+	isIgnoreWarn bool
+	isIgnoreNote bool
+	isIgnoreErr  bool
+	emitFormat   string
+)
 
 var buildCmd = &cobra.Command{
-	Use:   "build",
+	Use:   "build <file>",
 	Short: "Builds an executable",
-	Long:  "Builds the executable for the specified file",
+	Long:  "Builds the executable for the specified source file (.ns)",
 	Args:  cobra.ExactArgs(1),
-	/* 	PreRunE: func(cmd *cobra.Command, a []string) error {
-		if emitFormat != "ir" && emitFormat != "ast" && emitFormat != "exec" {
-			return fmt.Errorf("values not valid for --emit: %q (ir|ast|exec)", emitFormat)
+	PreRunE: func(cmd *cobra.Command, args []string) error {
+		switch emitFormat {
+		case "ir", "ast", "exec":
+			return nil
+		default:
+			return fmt.Errorf("invalid value for --emit: %q (must be ir, ast, or exec)", emitFormat)
 		}
-		return nil
-	}, */
+	},
 	RunE: func(cmd *cobra.Command, args []string) error {
-		if emitFormat != "ir" && emitFormat != "ast" && emitFormat != "exec" {
-			return fmt.Errorf("values not valid for --emit: %q (ir|ast|exec)", emitFormat)
-		}
-
 		filePath := resolveSourcePath(args[0])
 		b, err := os.ReadFile(filePath)
 		if err != nil {
-			fmt.Println(err)
-			os.Exit(1)
+			return fmt.Errorf("failed to read source file: %w", err)
 		}
 
 		ctx := &diag.Ctx{Src: diag.NewSource(filePath, string(b))}
 
-		f := parser.Parse(parser.Config{}, ctx)
-		err = ctx.Errs.AsError()
-		if err != nil {
-			return err
+		ast := parser.Parse(parser.Config{}, ctx)
+		if handleDiagnostics(ctx) {
+			return nil
 		}
 		if emitFormat == "ast" {
-			fmt.Println(f)
+			fmt.Println(ast)
 			return nil
 		}
 
-		i := typechecker.Check(typechecker.Config{}, ctx, f)
-		err = ctx.Errs.AsError()
-		if err != nil {
-			return err
+		irInput := typechecker.Check(typechecker.Config{}, ctx, ast)
+		if handleDiagnostics(ctx) {
+			return nil
 		}
 
-		m := codegen.Generate(ctx, i)
-		err = ctx.Errs.AsError()
-		if err != nil {
-			return err
+		module := codegen.Generate(ctx, irInput)
+		if handleDiagnostics(ctx) {
+			return nil
 		}
 		if emitFormat == "ir" {
-			fmt.Println(m)
+			fmt.Println(module)
 			return nil
 		}
 
@@ -73,20 +69,51 @@ var buildCmd = &cobra.Command{
 	},
 }
 
+// handleDiagnostics stampa i messaggi rispettando i flag (--ignoreWarn, ecc.)
+// e restituisce true se ci sono errori bloccanti.
+func handleDiagnostics(ctx *diag.Ctx) bool {
+	if len(ctx.Errs) == 0 {
+		return false
+	}
+
+	hasBlockingErr := false
+	for _, e := range ctx.Errs {
+		if e.Severity == diag.SeverityError {
+			hasBlockingErr = true
+			if isIgnoreErr {
+				continue
+			}
+		}
+		if e.Severity == diag.SeverityWarning && isIgnoreWarn {
+			continue
+		}
+		if e.Severity == diag.SeverityNote && isIgnoreNote {
+			continue
+		}
+
+		if isVerboseOutput {
+			fmt.Println(e.Render(diag.ModeFromString(colorMode)))
+		} else {
+			fmt.Println(e)
+		}
+	}
+	ctx.Errs = nil
+
+	return hasBlockingErr
+}
+
 func resolveSourcePath(input string) string {
 	cleanPath := filepath.Clean(input)
-
 	if filepath.Ext(cleanPath) == "" {
 		cleanPath += ".ns"
 	}
-
 	return cleanPath
 }
 
 func init() {
-	buildCmd.Flags().BoolVar(&isIgnoreWarn, "ignoreWarn", false, "Doesn't show warnins in the output")
-	buildCmd.Flags().BoolVar(&isIgnoreNote, "ignoreNote", false, "Doesn't show notes in the output")
-	buildCmd.Flags().BoolVar(&isIgnoreErr, "ignoreErr", false, "Doesn't show errors in the output")
+	buildCmd.Flags().BoolVar(&isIgnoreWarn, "ignore-warn", false, "Suppress warnings in the output")
+	buildCmd.Flags().BoolVar(&isIgnoreNote, "ignore-note", false, "Suppress notes in the output")
+	buildCmd.Flags().BoolVar(&isIgnoreErr, "ignore-err", false, "Suppress error messages in the output")
 
 	buildCmd.Flags().StringVarP(&emitFormat, "emit", "e", "exec", "Output format (ir|ast|exec)")
 }

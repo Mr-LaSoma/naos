@@ -1,3 +1,7 @@
+fn test(x: bimbim) -> int {
+    return x;
+}
+
 fn main() -> int {
     return 0;
 }
