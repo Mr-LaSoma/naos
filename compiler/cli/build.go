@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/Mr-LaSoma/naos-scuola/codegen"
@@ -15,8 +16,8 @@ import (
 )
 
 var (
-	emitFormat   string
-	outputPath   string
+	emitFormat string
+	outputPath string
 )
 
 var buildCmd = &cobra.Command{
@@ -37,6 +38,7 @@ var buildCmd = &cobra.Command{
 		outPath := outputPath
 		if outPath == "" {
 			outPath = strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath))
+			outPath = ensureExeExt(outPath)
 		}
 
 		ok, err := compileToBinary(filePath, outPath)
@@ -94,6 +96,13 @@ func compileToBinary(srcInput string, outPath string) (ok bool, err error) {
 	}
 
 	return true, nil
+}
+
+func ensureExeExt(path string) string {
+	if runtime.GOOS == "windows" && !strings.HasSuffix(strings.ToLower(path), ".exe") {
+		return path + ".exe"
+	}
+	return path
 }
 
 // handleDiagnostics stampa i messaggi rispettando i flag (--ignoreWarn, ecc.)
