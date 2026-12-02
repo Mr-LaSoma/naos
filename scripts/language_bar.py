@@ -37,6 +37,7 @@ LANGUAGES = {
     ".rs":   ("Rust",       "#dea584"),
     # Naos + LLVM
     ".ns":   ("Naos",       "#7B61FF"),
+    ".ast":   ("Naos",       "#7B61FF"),
     ".ll":   ("LLVM IR",    "#2aa198"),
     # Data / docs
     #".md":   ("Markdown",   "#083fa1"),

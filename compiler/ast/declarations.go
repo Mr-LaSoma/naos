@@ -23,7 +23,7 @@ func (d *VarDeclaration) Declaration()    {}
 func (d *VarDeclaration) Statement()      {} // this should implement statement interface to be used inside a body
 func (d *VarDeclaration) String() string {
 	return fmt.Sprintf(
-		"var %s: %s = %s;",
+		"var %s %s = %s;",
 		d.Name, d.Type.String(), d.Value.String(),
 	)
 }
@@ -44,7 +44,7 @@ func (d *ConstDeclaration) Declaration()    {}
 func (d *ConstDeclaration) Statement()      {} // this should implement statement interface to be used inside a body
 func (d *ConstDeclaration) String() string {
 	return fmt.Sprintf(
-		"const %s: %s = %s;",
+		"const %s %s = %s;",
 		d.Name, d.Type.String(), d.Value.String(),
 	)
 }
@@ -67,9 +67,9 @@ type TypeDeclaration struct {
 func (d *TypeDeclaration) Span() diag.Span { return d.Span_ }
 func (d *TypeDeclaration) Declaration()    {}
 func (d *TypeDeclaration) String() string {
-	op := "::"
+	op := "<="
 	if d.Alias {
-		op = "="
+		op = "<-"
 	}
 	return fmt.Sprintf("type %s %s %s;", d.Name, op, d.Type.String())
 }
@@ -88,7 +88,7 @@ type FunctionParameter struct {
 func (p *FunctionParameter) Span() diag.Span { return p.Span_ }
 
 func (p *FunctionParameter) String() string {
-	return fmt.Sprintf("%s: %s", p.Name, p.Type.String())
+	return fmt.Sprintf("%s %s", p.Name, p.Type.String())
 }
 
 // FunctionDeclaration is the AST Declaration used for

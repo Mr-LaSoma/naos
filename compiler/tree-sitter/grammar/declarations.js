@@ -9,17 +9,16 @@ export const RULE_DECLARATIONS = {
 
     _generic_variable_declaration: $ => seq(
         field("name", $.identifier),
-        ':',
         choice(
             seq(
                 field("type", $._type),
                 optional(seq(
-                    '=',
+                    '<-',
                     field("value", $._expression)
                 ))
             ),
             seq(
-                '=',
+                '<-',
                 field("value", $._expression)
             ),
         ),
@@ -65,7 +64,6 @@ export const RULE_DECLARATIONS = {
 
     function_declaration_param: $ => seq(
         field("name", $.identifier),
-        ':',
         field("type", $._type),
     ),
 
@@ -81,11 +79,11 @@ export const RULE_DECLARATIONS = {
         field("name", $.identifier),
         choice(
             seq(
-                '=',
+                '<-',
                 field("type", $._type),
             ),
             seq(
-                '::',
+                '<=',
                 field("type", $._type),
             ),
         ),

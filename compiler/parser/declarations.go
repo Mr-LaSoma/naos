@@ -281,9 +281,9 @@ func (p *Parser) parseTypeDeclaration(node *ts.Node) *ast.TypeDeclaration {
 			continue
 		}
 		switch string(child.Utf8Text(p.ctx.Src.Bytes())) {
-		case "=":
+		case "<-":
 			alias = true
-		case "::":
+		case "<=":
 			alias = false
 		}
 	}

@@ -1,10 +1,10 @@
-const y: i16 = 0;
+const y i32 <- 0;
 
 fn main() -> int {
-    var x: B = B(C(D(A(B(y)))));
+    var x <- B(C(D(C(B(y)))));
     return 0;
 }
 
-type B :: i32;
-type C :: B;
-type D :: C;
+type B <= i32;
+type C <= B;
+type D <= C;
