@@ -1,10 +1,19 @@
-const y i32 <- 0;
+fn zero() -> int { return 0; }
+fn one() -> int { return 1; }
+fn same(n int) -> int { return n; }
+
+type T <= int;
+
+fn change(n int) -> T {
+    var temp <- T(n);
+    return temp;
+} 
+
+const x f32;
+const is_int bool;
+var zero_value <- zero();
 
 fn main() -> int {
-    var x <- B(C(D(C(B(y)))));
-    return 0;
+    var y <- change(3);
+    return same(one());
 }
-
-type B <= i32;
-type C <= B;
-type D <= C;
