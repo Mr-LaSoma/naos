@@ -195,12 +195,19 @@ func Assignable(got, want Type) bool {
 // allowed: only new types can be converted to/from their base.
 func Convertible(from, to Type) bool {
 	if from == Invalid || to == Invalid {
-		return false
+		return true
 	}
-	if f, ok := from.(*NamedType); ok {
+	f, okFrom := from.(*NamedType)
+	t, okTo := to.(*NamedType)
+
+	if okFrom && okTo {
+		return Convertible(f.Base, t.Base)
+	}
+
+	if okFrom {
 		return Identical(f.Base, to)
 	}
-	if t, ok := to.(*NamedType); ok {
+	if okTo {
 		return Identical(from, t.Base)
 	}
 	return false

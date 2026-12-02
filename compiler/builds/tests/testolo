@@ -1,0 +1,10 @@
+@y = global i32 0
+
+define i64 @main() {
+entry:
+	%0 = alloca i32
+	%1 = load i32, i32* @y
+	store i32 %1, i32* %0
+	ret i64 0
+}
+

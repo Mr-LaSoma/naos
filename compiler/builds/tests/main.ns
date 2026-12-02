@@ -1,11 +1,10 @@
-fn zero() -> int { return 0; }
-fn one() -> int { return 1; }
-fn same(n: int) -> int { return n; }
-
-const x: f32;
-const is_int: bool;
-var zero_value: int = zero();
+const y: i16 = 0;
 
 fn main() -> int {
-    return same(one());
+    var x: B = B(C(D(A(B(y)))));
+    return 0;
 }
+
+type B :: i32;
+type C :: B;
+type D :: C;

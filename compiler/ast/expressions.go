@@ -90,7 +90,7 @@ func (e *FunctionCallExpression) Statement()      {} // implements statement asw
 func (e *FunctionCallExpression) String() string {
 	var sb strings.Builder
 	for i, exp := range e.Arguments {
-		if i != len(e.Arguments) {
+		if i != 0 {
 			sb.WriteString(", ")
 		}
 		sb.WriteString(exp.String())

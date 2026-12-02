@@ -1,6 +1,8 @@
 package typechecker
 
-import "github.com/Mr-LaSoma/naos-scuola/ast"
+import (
+	"github.com/Mr-LaSoma/naos-scuola/ast"
+)
 
 // checkBlock checks a block in a new scope.
 // It returns true if the block always terminates (returns).

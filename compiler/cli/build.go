@@ -174,6 +174,7 @@ func reportDiagnostics(ctx *diag.Ctx) error {
 	if len(ctx.Errs) == 0 {
 		return nil
 	}
+	ctx.Errs.Sort()
 
 	hasBlockingErr := false
 	for _, e := range ctx.Errs {

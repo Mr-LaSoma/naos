@@ -1,6 +1,8 @@
 package typechecker
 
-import "github.com/Mr-LaSoma/naos-scuola/ast"
+import (
+	"github.com/Mr-LaSoma/naos-scuola/ast"
+)
 
 // +-------------------+
 // | Pass 0: type decls |

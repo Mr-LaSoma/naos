@@ -77,6 +77,10 @@
           {
             "type": "identifier",
             "named": true
+          },
+          {
+            "type": "pointer_type",
+            "named": true
           }
         ]
       },
@@ -237,6 +241,10 @@
           {
             "type": "identifier",
             "named": true
+          },
+          {
+            "type": "pointer_type",
+            "named": true
           }
         ]
       }
@@ -267,6 +275,10 @@
           {
             "type": "identifier",
             "named": true
+          },
+          {
+            "type": "pointer_type",
+            "named": true
           }
         ]
       }
@@ -282,6 +294,30 @@
         "types": [
           {
             "type": "function_declaration_param",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "pointer_type",
+    "named": true,
+    "fields": {
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "builtin_type",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "pointer_type",
             "named": true
           }
         ]
@@ -338,10 +374,48 @@
           "named": true
         },
         {
+          "type": "type_declaration",
+          "named": true
+        },
+        {
           "type": "var_declaration",
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "type_declaration",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "builtin_type",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "pointer_type",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -368,6 +442,10 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "pointer_type",
             "named": true
           }
         ]
@@ -409,6 +487,10 @@
     "named": false
   },
   {
+    "type": "*",
+    "named": false
+  },
+  {
     "type": ",",
     "named": false
   },
@@ -422,6 +504,10 @@
   },
   {
     "type": ":",
+    "named": false
+  },
+  {
+    "type": "::",
     "named": false
   },
   {
@@ -502,6 +588,10 @@
   },
   {
     "type": "true",
+    "named": false
+  },
+  {
+    "type": "type",
     "named": false
   },
   {

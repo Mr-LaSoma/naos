@@ -1,7 +1,6 @@
 package typechecker
 
 import (
-	"fmt"
 	"math/big"
 
 	"github.com/Mr-LaSoma/naos-scuola/ast"
@@ -35,8 +34,6 @@ func (c *Checker) inferExprInner(e ast.Expression, hint Type) Type {
 		c.errorf(e.Span(), "cannot infer the type of a declaration without type and value")
 		return Invalid
 	}
-	fmt.Printf("%v\n", e)
-
 	c.internalf(e.Span(), "unexpected expression %T", e)
 	return Invalid
 }
@@ -105,7 +102,6 @@ func (c *Checker) inferFloat(e *ast.FloatExpression, hint Type) Type {
 		t = h
 	}
 
-	fmt.Printf("%v\n", e.String())
 	if !c.checkFloatFits(e.Span(), e.Value, t) {
 		return Invalid
 	}
@@ -205,7 +201,13 @@ func (c *Checker) inferConversion(e *ast.FunctionCallExpression, sym *Symbol) Ty
 	}
 
 	arg := e.Arguments[0]
-	from := c.inferValue(arg, nil)
+	var hint Type = nil
+	switch temp := sym.Type.(type) {
+	case *NamedType:
+		hint = temp.Base
+	}
+
+	from := c.inferValue(arg, hint)
 	to := sym.Type
 
 	if !Convertible(from, to) {
