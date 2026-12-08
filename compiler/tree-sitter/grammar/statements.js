@@ -21,9 +21,17 @@ export const RULE_STATEMENTS = {
         ";"
     ),
 
+    assignment_statement: $ => seq(
+        field("target", $.identifier),
+        '<-',
+        field("value", $._expression),
+        ';'
+    ),
+
     _statement: $ => choice(
         //$.block_statement,
         $.var_declaration, $.const_declaration,
         $.return_statement, $.function_call_statement,
+        $.assignment_statement
     ),
 }

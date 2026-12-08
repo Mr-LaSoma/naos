@@ -39,6 +39,13 @@ func (p *Parser) parseGenericStatement(node *ts.Node) ast.Statement {
 			return nil
 		}
 		return s
+
+	case AssignmentStatement:
+		s := p.parseAssignmentStatement(node)
+		if s == nil {
+			return nil
+		}
+		return s
 	}
 
 	p.ctx.Errorf(
@@ -101,5 +108,43 @@ func (p *Parser) parseReturnStatement(node *ts.Node) *ast.ReturnStatement {
 	return &ast.ReturnStatement{
 		Expression: expression,
 		Span_:      diag.SpanFromNode(node, p.ctx.Src),
+	}
+}
+
+// parseAssignmentStatement parses an "x <- value;" node into the matching
+// AST node.
+func (p *Parser) parseAssignmentStatement(node *ts.Node) *ast.AssignmentStatement {
+	targetNode := node.ChildByFieldName("target")
+	if targetNode == nil {
+		p.ctx.Errorf(
+			diag.KindInternal, node,
+			"%s", "assignment without a target",
+		)
+		return nil
+	}
+
+	valueNode := node.ChildByFieldName("value")
+	if valueNode == nil {
+		p.ctx.Errorf(
+			diag.KindInternal, node,
+			"%s", "assignment without a value",
+		)
+		return nil
+	}
+
+	target := p.parseGenericExpression(targetNode)
+	if target == nil {
+		return nil
+	}
+
+	value := p.parseGenericExpression(valueNode)
+	if value == nil {
+		return nil
+	}
+
+	return &ast.AssignmentStatement{
+		Target: target,
+		Value:  value,
+		Span_:  diag.SpanFromNode(node, p.ctx.Src),
 	}
 }

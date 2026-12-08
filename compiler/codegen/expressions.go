@@ -86,19 +86,10 @@ func (g *Gen) genWord(e *ast.WordExpression, info *typechecker.Info) value.Value
 		return constant.NewUndef(types.Void)
 	}
 
-	// a parameter is the LLVM parameter value itself
-	if sym.Kind == typechecker.SymParam {
-		if v, ok := g.locals[sym.Decl]; ok {
-			return v
-		}
-	}
-
-	// a local variable is stored as an alloca slot: load from it
 	if ptr, ok := g.locals[sym.Decl]; ok {
 		return g.entry.NewLoad(g.llvmType(sym.Type), ptr)
 	}
 
-	// a global variable / constant: load from the global definition
 	for _, gl := range g.module.Globals {
 		if gl.Name() == sym.Name {
 			return g.entry.NewLoad(g.llvmType(sym.Type), gl)
@@ -463,4 +454,19 @@ func (g *Gen) convertValue(v value.Value, from, to typechecker.Type, span diag.S
 
 	g.ctx.ErrorfAt(diag.KindInternal, span, "cannot convert %s to %s", from, to)
 	return constant.NewUndef(types.Void)
+}
+
+// addressOf returns the pointer to the storage of sym: the alloca
+// slot for a local/param, or the global definition itself. Returns
+// nil when there is no such storage (a codegen bug).
+func (g *Gen) addressOf(sym *typechecker.Symbol) value.Value {
+	if ptr, ok := g.locals[sym.Decl]; ok {
+		return ptr
+	}
+	for _, gl := range g.module.Globals {
+		if gl.Name() == sym.Name {
+			return gl
+		}
+	}
+	return nil
 }

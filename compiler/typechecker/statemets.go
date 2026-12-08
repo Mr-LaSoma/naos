@@ -42,6 +42,10 @@ func (c *Checker) checkStatement(s ast.Statement) (terminates bool) {
 		// a call used as a statement: any result type is fine, even void
 		c.inferExpr(s, nil)
 
+	case *ast.AssignmentStatement:
+		c.checkAssignment(s)
+		return false
+
 	default:
 		c.internalf(s.Span(), "unexpected statement %T", s)
 	}
@@ -71,4 +75,57 @@ func (c *Checker) checkReturn(r *ast.ReturnStatement) {
 	}
 
 	c.checkAssignable(r.Expression, want)
+}
+
+// checkAssignment checks an assignment "x <- value;":
+//
+//   - the target must resolve to a mutable symbol (var or param)
+//   - the value must be assignable to the target's type
+//
+// The target is recorded in the "uses" table so codegen can locate
+// its symbol, and its inferred type is stored like for any other
+// identifier expression.
+func (c *Checker) checkAssignment(s *ast.AssignmentStatement) {
+	target, ok := s.Target.(*ast.WordExpression)
+	if !ok {
+		c.internalf(s.Span(), "assignment target is %T, not an identifier", s.Target)
+		c.inferValue(s.Value, nil)
+		return
+	}
+
+	sym := c.scope.Lookup(target.Name)
+	if sym == nil {
+		c.errorf(target.Span(), "undefined variable %q", target.Name)
+		c.inferValue(s.Value, nil)
+		return
+	}
+	c.info.uses[target] = sym
+	c.info.types[target] = sym.Type
+
+	switch sym.Kind {
+	case SymVar, SymParam:
+		// assignable
+
+	case SymConst:
+		c.errorf(target.Span(), "cannot assign to constant %q", target.Name)
+		c.notef(sym.Span, "%q declared here", target.Name)
+		c.inferValue(s.Value, sym.Type)
+		return
+
+	case SymFunc:
+		c.errorf(target.Span(), "cannot assign to function %q", target.Name)
+		c.inferValue(s.Value, nil)
+		return
+
+	case SymType:
+		c.errorf(target.Span(), "cannot assign to type %q", target.Name)
+		c.inferValue(s.Value, nil)
+		return
+
+	default:
+		c.internalf(target.Span(), "unexpected symbol kind %v", sym.Kind)
+		return
+	}
+
+	c.checkAssignable(s.Value, sym.Type)
 }

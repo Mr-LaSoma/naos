@@ -51,3 +51,18 @@ func (s *ReturnStatement) String() string {
 	}
 	return fmt.Sprintf("return %s;", exprstr)
 }
+
+// AssignmentStatement is the AST node for an assignment "x <- value;".
+type AssignmentStatement struct {
+	Target Expression
+	Value  Expression
+	Span_  diag.Span
+}
+
+// implementation
+
+func (s *AssignmentStatement) Span() diag.Span { return s.Span_ }
+func (s *AssignmentStatement) Statement()      {}
+func (s *AssignmentStatement) String() string {
+	return fmt.Sprintf("%s <- %s;", s.Target.String(), s.Value.String())
+}

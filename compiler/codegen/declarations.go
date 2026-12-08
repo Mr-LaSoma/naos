@@ -79,8 +79,6 @@ func (g *Gen) generateFunctionBody(fd *ast.FunctionDeclaration, info *typechecke
 		return false
 	}
 
-	// a bodyless function is already an error in the typechecker;
-	// there is nothing to generate.
 	if fd.Body == nil {
 		return true
 	}
@@ -88,24 +86,24 @@ func (g *Gen) generateFunctionBody(fd *ast.FunctionDeclaration, info *typechecke
 	g.cur = fn
 	defer func() { g.cur = nil }()
 
-	// parameters are bound to the LLVM parameter values
-	g.locals = map[ast.Node]value.Value{}
-	for i, p := range fd.Parameters {
-		g.locals[p] = fn.Params[i]
-	}
-	defer func() { g.locals = map[ast.Node]value.Value{} }()
-
 	entry := fn.NewBlock("entry")
 	g.entry = entry
+
+	g.locals = map[ast.Node]value.Value{}
+	defer func() { g.locals = map[ast.Node]value.Value{} }()
+	for i, p := range fd.Parameters {
+		ptr := entry.NewAlloca(g.llvmType(sig.Params[i]))
+		entry.NewStore(fn.Params[i], ptr)
+		g.locals[p] = ptr
+	}
 
 	for _, s := range fd.Body.Statements {
 		g.genStatement(s, info)
 	}
 
-	// if the body did not end with a terminator, add one
 	if g.entry.Term == nil {
 		if sig.Result == typechecker.Void {
-			g.entry.NewRet(nil) // "ret void"
+			g.entry.NewRet(nil)
 		} else {
 			g.entry.NewRet(constant.NewUndef(g.llvmType(sig.Result)))
 		}
