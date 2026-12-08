@@ -1,4 +1,0 @@
-fn main() -> @builtin(int) {
-	return 6 + 4;
-}
-

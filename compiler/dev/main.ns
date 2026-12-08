@@ -1,0 +1,21 @@
+type A <= int;
+
+fn sqrt(n f64) -> f64 {
+    var x <- (n + 1.0) / 2.0;
+    x <- (x + n/x) / 2.0;
+    x <- (x + n/x) / 2.0;
+    x <- (x + n/x) / 2.0;
+    x <- (x + n/x) / 2.0;
+    x <- (x + n/x) / 2.0;
+    x <- (x + n/x) / 2.0;
+    x <- (x + n/x) / 2.0;
+    x <- (x + n/x) / 2.0;
+    x <- (x + n/x) / 2.0;
+    x <- (x + n/x) / 2.0;
+
+    return x;
+}
+
+fn main() -> int {
+    return int(sqrt(4.0));
+}

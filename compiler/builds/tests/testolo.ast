@@ -1,9 +1,0 @@
-const y @builtin(i32) = 0;
-fn main() -> @builtin(int) {
-	var x @inferred = B(C(D(C(B(y)))));
-	return 0;
-}
-
-type B <= @builtin(i32);
-type C <= B;
-type D <= C;
