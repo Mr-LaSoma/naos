@@ -110,7 +110,7 @@ func emitAST(srcPath, outPath string) error {
 		return err
 	}
 
-	if err := os.WriteFile(outPath, []byte(f.String()+"\n"), 0644); err != nil {
+	if err := os.WriteFile(outPath, []byte(f.String()+"\n"), 0o644); err != nil {
 		return fmt.Errorf("cannot write AST to %s: %w", outPath, err)
 	}
 	return nil
@@ -123,7 +123,7 @@ func emitIR(srcPath, outPath string) error {
 		return err
 	}
 
-	if err := os.WriteFile(outPath, []byte(fmt.Sprint(module)+"\n"), 0644); err != nil {
+	if err := os.WriteFile(outPath, []byte(fmt.Sprint(module)+"\n"), 0o644); err != nil {
 		return fmt.Errorf("cannot write IR to %s: %w", outPath, err)
 	}
 	return nil

@@ -5,6 +5,8 @@ import (
 	"os"
 	"os/exec"
 
+	"github.com/Mr-LaSoma/naos-scuola/diag"
+	"github.com/Mr-LaSoma/naos-scuola/parser"
 	"github.com/spf13/cobra"
 )
 
@@ -12,8 +14,44 @@ var runCmd = &cobra.Command{
 	Use:   "run <file> [-- args...]",
 	Short: "Compiles and runs a source file",
 	Long:  "Compiles the specified source file (.ns) into a temporary executable and runs it immediately. Arguments after -- are passed to the program.",
-	Args:  cobra.MinimumNArgs(1),
+	Args:  cobra.ExactArgs(1),
+	PreRunE: func(cmd *cobra.Command, args []string) error {
+		switch emitFormat {
+		case "ir", "ast", "exec":
+			return nil
+		default:
+			return fmt.Errorf("invalid value for --emit: %q (must be ir, ast, or exec)", emitFormat)
+		}
+	},
 	RunE: func(cmd *cobra.Command, args []string) error {
+		filePath := resolveSourcePath(args[0])
+
+		switch emitFormat {
+		case "ast":
+			b, err := os.ReadFile(filePath)
+			if err != nil {
+				return fmt.Errorf("cannot read source file: %w", err)
+			}
+
+			ctx := &diag.Ctx{Src: diag.NewSource(filePath, string(b))}
+			f := parser.Parse(parser.Config{}, ctx)
+			if err := reportDiagnostics(ctx); err != nil {
+				return err
+			}
+
+			fmt.Println(f.String())
+			return nil
+
+		case "ir":
+			module, err := runPipeline(filePath)
+			if err != nil {
+				return err
+			}
+
+			fmt.Println(module.String())
+			return nil
+		}
+
 		tmpBin, err := os.CreateTemp("", "naos-run-*")
 		if err != nil {
 			return fmt.Errorf("cannot create temp executable: %w", err)
@@ -22,7 +60,7 @@ var runCmd = &cobra.Command{
 		tmpBin.Close()
 		defer os.Remove(binPath)
 
-		if err := compileToBinary(args[0], binPath); err != nil {
+		if err := compileToBinary(filePath, binPath); err != nil {
 			return err
 		}
 
@@ -50,5 +88,6 @@ var runCmd = &cobra.Command{
 
 func init() {
 	f := runCmd.Flags()
+	f.StringVarP(&emitFormat, "emit", "e", "exec", "Output format (ir|ast|exec)")
 	f.StringVar(&clangFlags, "clang-flags", "", "Extra flags to pass to clang (e.g. \"-O2 -Wall\")")
 }
