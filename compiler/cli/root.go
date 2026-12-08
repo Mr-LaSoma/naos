@@ -42,4 +42,6 @@ func init() {
 	rootCmd.PersistentFlags().BoolVar(&isIgnoreWarn, "ignore-warn", false, "Suppress warnings in the output")
 	rootCmd.PersistentFlags().BoolVar(&isIgnoreNote, "ignore-note", false, "Suppress notes in the output")
 	rootCmd.PersistentFlags().BoolVar(&isIgnoreErr, "ignore-err", false, "Suppress error messages in the output")
+
+	rootCmd.Version = compilerVersion
 }
