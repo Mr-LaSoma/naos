@@ -1,11 +1,13 @@
 type A <- int;
+type D <= int;
 type B <= int;
+type C <= B;
 
 fn main() -> int {
-    var x A <- -1;
+    var x D <- D(-1);
 
-    var y B <- B(-1);
-    var z B <- y + B(1);
-    
-    return -x;
+    var y B <- B(x);
+    var z C <- C(y) + C(1);
+
+    return int(f32(i32(z)));
 }

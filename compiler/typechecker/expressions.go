@@ -79,17 +79,18 @@ func (c *Checker) checkAssignable(e ast.Expression, want Type) {
 // integer (or a float), otherwise it defaults to int.
 // The value must fit in the chosen type.
 func (c *Checker) inferInteger(e *ast.IntegerExpression, hint Type) Type {
-	h, _ := hint.(*Basic)
-	if h != nil && h.IsFloat() {
-		if !c.checkFloatFits(e.Span(), e.Value, h) {
+	base := UnderlyingBasic(hint)
+
+	if base != nil && base.IsFloat() {
+		if !c.checkFloatFits(e.Span(), e.Value, base) {
 			return Invalid
 		}
-		return h
+		return base
 	}
 
 	t := Int
-	if h != nil && h.IsInteger() {
-		t = h
+	if base != nil && base.IsInteger() {
+		t = base
 	}
 
 	v, ok := new(big.Int).SetString(e.Value, 10)
@@ -103,19 +104,30 @@ func (c *Checker) inferInteger(e *ast.IntegerExpression, hint Type) Type {
 		c.errorf(e.Span(), "literal %s does not fit in type %s (range %s..%s)", e.Value, t, min, max)
 		return Invalid
 	}
+
+	if base != nil && base.IsInteger() {
+		return hint
+	}
 	return t
 }
 
 // inferFloat: a float literal takes the hinted float type, otherwise f64.
 func (c *Checker) inferFloat(e *ast.FloatExpression, hint Type) Type {
+	base := UnderlyingBasic(hint)
+
 	t := F64
-	if h, ok := hint.(*Basic); ok && h.IsFloat() {
-		t = h
+	if base != nil && base.IsFloat() {
+		t = base
 	}
 
 	if !c.checkFloatFits(e.Span(), e.Value, t) {
 		return Invalid
 	}
+
+	if base != nil && base.IsFloat() {
+		return hint
+	}
+
 	return t
 }
 
@@ -212,10 +224,10 @@ func (c *Checker) inferConversion(e *ast.FunctionCallExpression, sym *Symbol) Ty
 	}
 
 	arg := e.Arguments[0]
+
 	var hint Type = nil
-	switch temp := sym.Type.(type) {
-	case *NamedType:
-		hint = temp.Base
+	if nt, ok := sym.Type.(*NamedType); ok {
+		hint = nt.Base
 	}
 
 	from := c.inferValue(arg, hint)
@@ -223,7 +235,9 @@ func (c *Checker) inferConversion(e *ast.FunctionCallExpression, sym *Symbol) Ty
 
 	if !Convertible(from, to) {
 		c.errorf(e.Span(), "cannot convert %s to %s", from, to)
-		c.notef(sym.Span, "%q declared here", e.Name)
+		if sym.Decl != nil {
+			c.notef(sym.Span, "%q declared here", e.Name)
+		}
 		return Invalid
 	}
 
@@ -280,8 +294,8 @@ func (c *Checker) inferBinary(e *ast.BinaryExpression, hint Type) Type {
 // binaryResultType applies the operator rules to an already-unified
 // operand type.
 func (c *Checker) binaryResultType(e *ast.BinaryExpression, t Type) Type {
-	basic, ok := t.(*Basic)
-	if !ok {
+	basic := UnderlyingBasic(t)
+	if basic == nil {
 		c.errorf(e.Span(), "operator %q is not supported on type %v", e.Operator, t)
 		return Invalid
 	}
@@ -351,8 +365,9 @@ func (c *Checker) inferUnary(e *ast.UnaryExpression, hint Type) Type {
 		if t == Invalid {
 			return Invalid
 		}
-		b, ok := t.(*Basic)
-		if !ok || !b.IsInteger() {
+
+		base := UnderlyingBasic(t)
+		if base == nil || !base.IsInteger() {
 			c.errorf(e.Span(), "operator %q requires an integer operand, got %s", e.Operator, t)
 			return Invalid
 		}
@@ -362,7 +377,8 @@ func (c *Checker) inferUnary(e *ast.UnaryExpression, hint Type) Type {
 		if t == Invalid {
 			return Invalid
 		}
-		if t != Bool {
+
+		if UnderlyingBasic(t) != Bool {
 			c.errorf(e.Span(), "operator %q requires a bool operand, got %s", e.Operator, t)
 			return Invalid
 		}
@@ -379,16 +395,18 @@ func (c *Checker) inferUnary(e *ast.UnaryExpression, hint Type) Type {
 // error on the operand.
 func (c *Checker) inferUnaryMinus(e *ast.UnaryExpression, hint Type) Type {
 	if lit, ok := e.Operand.(*ast.IntegerExpression); ok {
-		if h, ok := hint.(*Basic); ok && h.Kind == KindInt {
+		base := UnderlyingBasic(hint)
+
+		if base != nil && base.Kind == KindInt {
 			if v, ok := new(big.Int).SetString("-"+lit.Value, 10); ok {
-				min, max := h.IntRange()
+				min, max := base.IntRange()
 				if v.Cmp(min) >= 0 && v.Cmp(max) <= 0 {
-					c.info.types[lit] = h
-					return h
+					c.info.types[lit] = hint
+					return hint
 				}
 				c.errorf(e.Span(),
 					"literal -%s does not fit in type %s (range %s..%s)",
-					lit.Value, h, min, max)
+					lit.Value, base, min, max)
 				c.info.types[lit] = Invalid
 				return Invalid
 			}
@@ -399,12 +417,13 @@ func (c *Checker) inferUnaryMinus(e *ast.UnaryExpression, hint Type) Type {
 	if t == Invalid {
 		return Invalid
 	}
-	b, ok := t.(*Basic)
-	if !ok || !b.IsNumeric() {
+
+	base := UnderlyingBasic(t)
+	if base == nil || !base.IsNumeric() {
 		c.errorf(e.Span(), "operator %q requires a numeric operand, got %s", e.Operator, t)
 		return Invalid
 	}
-	if b.Kind == KindUint {
+	if base.Kind == KindUint {
 		c.errorf(e.Span(), "operator %q cannot be applied to unsigned type %s", e.Operator, t)
 		return Invalid
 	}
@@ -417,8 +436,9 @@ func (c *Checker) inferUnaryNumeric(e *ast.UnaryExpression, op string, hint Type
 	if t == Invalid {
 		return Invalid
 	}
-	b, ok := t.(*Basic)
-	if !ok || !b.IsNumeric() {
+
+	base := UnderlyingBasic(t)
+	if base == nil || !base.IsNumeric() {
 		c.errorf(e.Span(), "operator %q requires a numeric operand, got %s", op, t)
 		return Invalid
 	}

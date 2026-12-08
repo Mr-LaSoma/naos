@@ -197,18 +197,45 @@ func Convertible(from, to Type) bool {
 	if from == Invalid || to == Invalid {
 		return true
 	}
-	f, okFrom := from.(*NamedType)
-	t, okTo := to.(*NamedType)
 
-	if okFrom && okTo {
-		return Convertible(f.Base, t.Base)
+	if from == Void || to == Void {
+		return false
 	}
 
-	if okFrom {
-		return Identical(f.Base, to)
+	f := UnderlyingBasic(from)
+	t := UnderlyingBasic(to)
+	if f == nil || t == nil {
+		return false
 	}
-	if okTo {
-		return Identical(from, t.Base)
+
+	if f.IsNumeric() && t.IsNumeric() {
+		return true
 	}
+	if f.Kind == KindBool && t.IsNumeric() {
+		return true
+	}
+	if f.IsNumeric() && t.Kind == KindBool {
+		return true
+	}
+	if f.Kind == KindBool && t.Kind == KindBool {
+		return true
+	}
+
 	return false
+}
+
+// UnderlyingBasic unwraps any chain of NamedTypes and returns the
+// innermost *Basic, or nil if the type is not (eventually) a Basic.
+// This is what makes a NamedType inherit the operators of its base.
+func UnderlyingBasic(t Type) *Basic {
+	for {
+		switch x := t.(type) {
+		case *Basic:
+			return x
+		case *NamedType:
+			t = x.Base
+		default:
+			return nil
+		}
+	}
 }

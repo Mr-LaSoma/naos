@@ -126,7 +126,9 @@ func (g *Gen) genCall(e *ast.FunctionCallExpression, info *typechecker.Info) val
 			g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "conversion %q expects 1 argument", e.Name)
 			return constant.NewUndef(types.Void)
 		}
-		return g.genExpr(e.Arguments[0], info)
+
+		arg := g.genExpr(e.Arguments[0], info)
+		return g.convertValue(arg, info.TypeOf(e.Arguments[0]), info.TypeOf(e), e.Span())
 	}
 
 	if sym.Kind != typechecker.SymFunc {
@@ -161,8 +163,8 @@ func (g *Gen) genBinary(e *ast.BinaryExpression, info *typechecker.Info) value.V
 	right := g.genExpr(e.Right, info)
 
 	typ := info.TypeOf(e.Left)
-	basic, ok := typ.(*typechecker.Basic)
-	if !ok {
+	basic := typechecker.UnderlyingBasic(typ)
+	if basic == nil {
 		g.ctx.ErrorfAt(
 			diag.KindInternal, e.Span(),
 			"binary expression on non basic type %v", typ,
@@ -351,9 +353,10 @@ func (g *Gen) genUnary(e *ast.UnaryExpression, info *typechecker.Info) value.Val
 			}
 		}
 		operand := g.genExpr(e.Operand, info)
-		if b, ok := info.TypeOf(e).(*typechecker.Basic); ok && b.IsFloat() {
+		if b := typechecker.UnderlyingBasic(info.TypeOf(e)); b != nil && b.IsFloat() {
 			return g.entry.NewFNeg(operand)
 		}
+
 		zero := constant.NewZeroInitializer(operand.Type())
 		return g.entry.NewSub(zero, operand)
 
@@ -365,6 +368,7 @@ func (g *Gen) genUnary(e *ast.UnaryExpression, info *typechecker.Info) value.Val
 				"bitwise not on non-integer type %v", operand.Type())
 			return constant.NewUndef(types.Void)
 		}
+
 		return g.entry.NewXor(operand, constant.NewInt(it, -1))
 
 	case "!":
@@ -373,5 +377,90 @@ func (g *Gen) genUnary(e *ast.UnaryExpression, info *typechecker.Info) value.Val
 	}
 
 	g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "unknown unary operator %q", e.Operator)
+	return constant.NewUndef(types.Void)
+}
+
+func (g *Gen) convertValue(v value.Value, from, to typechecker.Type, span diag.Span) value.Value {
+	if typechecker.Identical(from, to) {
+		return v
+	}
+
+	fromBasic := typechecker.UnderlyingBasic(from)
+	toBasic := typechecker.UnderlyingBasic(to)
+	if fromBasic == nil || toBasic == nil {
+		g.ctx.ErrorfAt(
+			diag.KindInternal, span,
+			"cannot convert %v to %v", from, to,
+		)
+
+		return constant.NewUndef(types.Void)
+	}
+
+	fromLT := g.llvmType(fromBasic)
+	toLT := g.llvmType(toBasic)
+
+	if fromLT.Equal(toLT) {
+		return v
+	}
+
+	// +-------------------+
+	// | Conversions rules |
+	// +-------------------+
+
+	if fromBasic.Kind == typechecker.KindBool && toBasic.IsInteger() {
+		return g.entry.NewZExt(v, toLT)
+	}
+
+	if fromBasic.Kind == typechecker.KindBool && toBasic.IsFloat() {
+		return g.entry.NewUIToFP(v, toLT)
+	}
+
+	if fromBasic.IsInteger() && toBasic.Kind == typechecker.KindBool {
+		return g.entry.NewICmp(enum.IPredNE, v, constant.NewZeroInitializer(fromLT))
+	}
+
+	if fromBasic.IsFloat() && toBasic.Kind == typechecker.KindBool {
+		ft := fromLT.(*types.FloatType)
+		return g.entry.NewFCmp(enum.FPredUNE, v, constant.NewFloat(ft, 0))
+	}
+
+	if fromBasic.IsInteger() && toBasic.IsInteger() {
+		fromIt := fromLT.(*types.IntType)
+		toIt := toLT.(*types.IntType)
+		switch {
+		case fromIt.BitSize > toIt.BitSize:
+			return g.entry.NewTrunc(v, toLT)
+		case fromIt.BitSize < toIt.BitSize:
+			if fromBasic.Kind == typechecker.KindUint {
+				return g.entry.NewZExt(v, toLT)
+			}
+			return g.entry.NewSExt(v, toLT)
+		}
+	}
+
+	if fromBasic.IsInteger() && toBasic.IsFloat() {
+		if fromBasic.Kind == typechecker.KindUint {
+			return g.entry.NewUIToFP(v, toLT)
+		}
+		return g.entry.NewSIToFP(v, toLT)
+	}
+
+	if fromBasic.IsFloat() && toBasic.IsInteger() {
+		if toBasic.Kind == typechecker.KindUint {
+			return g.entry.NewFPToUI(v, toLT)
+		}
+		return g.entry.NewFPToSI(v, toLT)
+	}
+
+	if fromBasic.IsFloat() && toBasic.IsFloat() {
+		switch {
+		case toBasic.Bits > fromBasic.Bits:
+			return g.entry.NewFPExt(v, toLT)
+		case toBasic.Bits < fromBasic.Bits:
+			return g.entry.NewFPTrunc(v, toLT)
+		}
+	}
+
+	g.ctx.ErrorfAt(diag.KindInternal, span, "cannot convert %s to %s", from, to)
 	return constant.NewUndef(types.Void)
 }

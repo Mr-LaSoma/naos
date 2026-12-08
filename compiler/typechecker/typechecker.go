@@ -99,7 +99,10 @@ func New(cfg Config, ctx *diag.Ctx) *Checker {
 		panic("can't pass nil context to the typechecker")
 	}
 	g := NewScope(nil)
-	return &Checker{cfg: cfg, ctx: ctx, info: newInfo(), global: g, scope: g}
+	c := &Checker{cfg: cfg, ctx: ctx, info: newInfo(), global: g, scope: g}
+	c.registerBuiltinTypes()
+
+	return c
 }
 
 // Check typechecks a file and returns the collected type information.
@@ -158,4 +161,24 @@ func (c *Checker) declare(sym *Symbol, strict bool) {
 		return
 	}
 	c.scope.Insert(sym)
+}
+
+// registerBuiltinTypes binds every builtin type name in the global scope
+// as a SymType, so they can be used both as types and as conversion
+// functions (`int(x)`, `i32(x)`, `f64(x)`, …).
+//
+// void is skipped: it has no values, so `void(x)` should be
+// "undefined function", not a conversion error.
+func (c *Checker) registerBuiltinTypes() {
+	for name, t := range BuiltinTypes {
+		if t == Void {
+			continue
+		}
+
+		c.global.Insert(&Symbol{
+			Name: name,
+			Kind: SymType,
+			Type: t,
+		})
+	}
 }
