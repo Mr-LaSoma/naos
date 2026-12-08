@@ -98,3 +98,18 @@ func (e *FunctionCallExpression) String() string {
 
 	return fmt.Sprintf("%s(%s)", e.Name, sb.String())
 }
+
+// BinaryExpression is the AST node for a binary operation
+// (e.g. "a + b", "x < y", "p && q").
+type BinaryExpression struct {
+	Operator string
+	Left     Expression
+	Right    Expression
+	Span_    diag.Span
+}
+
+func (e *BinaryExpression) Span() diag.Span { return e.Span_ }
+func (e *BinaryExpression) Expression()     {}
+func (e *BinaryExpression) String() string {
+	return fmt.Sprintf("%v %s %v", e.Left, e.Operator, e.Right)
+}

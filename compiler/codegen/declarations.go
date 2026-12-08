@@ -159,8 +159,9 @@ func (g *Gen) generateGlobalInit(info *typechecker.Info) {
 	ctor := g.module.NewFunc("__naos_global_init", types.Void)
 	entry := ctor.NewBlock("entry")
 
+	g.cur = ctor
 	g.entry = entry
-	defer func() { g.entry = nil }()
+	defer func() { g.entry = nil; g.cur = nil }()
 
 	for _, gi := range g.globalInits {
 		val := g.genExpr(gi.value, info)

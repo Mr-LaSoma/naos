@@ -48,6 +48,22 @@ func (p *Parser) parseGenericExpression(node *ts.Node) ast.Expression {
 			return nil
 		}
 		return e
+
+	case BinaryExpression:
+		e := p.parseBinaryExpression(node)
+		if e == nil {
+			return nil
+		}
+		return e
+
+	case ParenthesizedExpression:
+		inner := node.ChildByFieldName("inner")
+		if inner == nil {
+			p.ctx.Errorf(diag.KindInternal, node, "parenthesized expression without inner expression")
+			return nil
+		}
+
+		return p.parseGenericExpression(inner)
 	}
 
 	p.ctx.Errorf(
@@ -181,5 +197,53 @@ func (p *Parser) parseFunctionCallExpression(node *ts.Node) *ast.FunctionCallExp
 		Name:      nameNode.Utf8Text(p.ctx.Src.Bytes()),
 		Arguments: arguments,
 		Span_:     diag.SpanFromNode(node, p.ctx.Src),
+	}
+}
+
+// parseBinaryExpression parses a binary_expression node into the
+// matching AST node. All operators are left-associative and share
+// the same shape (left, operator, right).
+func (p *Parser) parseBinaryExpression(node *ts.Node) *ast.BinaryExpression {
+	leftNode := node.ChildByFieldName("left")
+	if leftNode == nil {
+		p.ctx.Errorf(
+			diag.KindInternal, node,
+			"%s", "binary expression without left operand",
+		)
+		return nil
+	}
+
+	operatorNode := node.ChildByFieldName("operator")
+	if operatorNode == nil {
+		p.ctx.Errorf(diag.KindInternal, node,
+			"%s", "binary expression without operator",
+		)
+		return nil
+	}
+
+	rightNode := node.ChildByFieldName("right")
+	if rightNode == nil {
+		p.ctx.Errorf(
+			diag.KindInternal, node,
+			"%s", "binary expression without right operand",
+		)
+		return nil
+	}
+
+	left := p.parseGenericExpression(leftNode)
+	if left == nil {
+		return nil
+	}
+
+	right := p.parseGenericExpression(rightNode)
+	if right == nil {
+		return nil
+	}
+
+	return &ast.BinaryExpression{
+		Operator: operatorNode.Utf8Text(p.ctx.Src.Bytes()),
+		Left:     left,
+		Right:    right,
+		Span_:    diag.SpanFromNode(node, p.ctx.Src),
 	}
 }

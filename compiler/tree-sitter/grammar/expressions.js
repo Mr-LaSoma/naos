@@ -1,9 +1,11 @@
+import { PREC } from "./precs.js";
 import { separatedBy } from "./utils.js";
 
 export const RULE_EXPRESSIONS = {
 
     _expression: $ => choice(
         $._literal, $.function_call_expression,
+        $.binary_expression, $.parenthesized_expression,
     ),
 
 
@@ -26,5 +28,72 @@ export const RULE_EXPRESSIONS = {
             true,
         )),
         ')'
-    )
-   }
+    ),
+
+    // +------------------+
+    // | Binary Operation |
+    // +------------------+
+
+    binary_expression: $ => choice(
+        prec.left(PREC.multiplicative, seq(
+            field("left", $._expression),
+            field("operator", choice('*', '/', '%')),
+            field("right", $._expression),
+        )),
+        prec.left(PREC.additive, seq(
+            field("left", $._expression),
+            field("operator", choice('+', '-')),
+            field("right", $._expression),
+        )),
+        prec.left(PREC.shift, seq(
+            field("left", $._expression),
+            field("operator", choice('<<', '>>')),
+            field("right", $._expression),
+        )),
+        prec.left(PREC.comparison, seq(
+            field("left", $._expression),
+            field("operator", choice('<', '<=', '>', '>=')),
+            field("right", $._expression),
+        )),
+        prec.left(PREC.equality, seq(
+            field("left", $._expression),
+            field("operator", choice('==', '!=')),
+            field("right", $._expression),
+        )),
+        prec.left(PREC.bit_and, seq(
+            field("left", $._expression),
+            field("operator", '&'),
+            field("right", $._expression),
+        )),
+        prec.left(PREC.bit_xor, seq(
+            field("left", $._expression),
+            field("operator", '^'),
+            field("right", $._expression),
+        )),
+        prec.left(PREC.bit_or, seq(
+            field("left", $._expression),
+            field("operator", '|'),
+            field("right", $._expression),
+        )),
+        prec.left(PREC.or, seq(
+            field("left", $._expression),
+            field("operator", '||'),
+            field("right", $._expression),
+        )),
+        prec.left(PREC.and, seq(
+            field("left", $._expression),
+            field("operator", '&&'),
+            field("right", $._expression),
+        )),
+    ),
+
+    // +------------------------+
+    // | Parenthesis Expression |
+    // +------------------------+
+
+    parenthesized_expression: $ => seq(
+        '(',
+        field("inner", $._expression),
+        ')'
+    ),
+}

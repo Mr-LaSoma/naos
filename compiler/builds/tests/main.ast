@@ -1,26 +1,4 @@
-fn zero() -> @builtin(int) {
-	return 0;
-}
-
-fn one() -> @builtin(int) {
-	return 1;
-}
-
-fn same(n @builtin(int)) -> @builtin(int) {
-	return n;
-}
-
-type T <= @builtin(int);
-fn change(n @builtin(int)) -> T {
-	var temp @inferred = T(n);
-	return temp;
-}
-
-const x @builtin(f32) = @zero;
-const is_int @builtin(bool) = @zero;
-var zero_value @inferred = zero();
 fn main() -> @builtin(int) {
-	var y @inferred = change(3);
-	return same(one());
+	return 6 + 4;
 }
 

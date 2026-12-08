@@ -4,7 +4,9 @@ import (
 	"github.com/Mr-LaSoma/naos-scuola/ast"
 	"github.com/Mr-LaSoma/naos-scuola/diag"
 	"github.com/Mr-LaSoma/naos-scuola/typechecker"
+	"github.com/llir/llvm/ir"
 	"github.com/llir/llvm/ir/constant"
+	"github.com/llir/llvm/ir/enum"
 	"github.com/llir/llvm/ir/types"
 	"github.com/llir/llvm/ir/value"
 )
@@ -15,16 +17,24 @@ func (g *Gen) genExpr(e ast.Expression, info *typechecker.Info) value.Value {
 	switch e := e.(type) {
 	case *ast.IntegerExpression:
 		return g.genIntLiteral(e, info)
+
 	case *ast.FloatExpression:
 		return g.genFloatLiteral(e, info)
+
 	case *ast.BoolExpression:
 		return constant.NewBool(e.Value)
+
 	case *ast.ZeroValueExpression:
 		return constant.NewZeroInitializer(g.llvmType(info.TypeOf(e)))
+
 	case *ast.WordExpression:
 		return g.genWord(e, info)
+
 	case *ast.FunctionCallExpression:
 		return g.genCall(e, info)
+
+	case *ast.BinaryExpression:
+		return g.genBinary(e, info)
 	}
 
 	g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "unexpected expression %T", e)
@@ -133,4 +143,187 @@ func (g *Gen) genCall(e *ast.FunctionCallExpression, info *typechecker.Info) val
 	}
 
 	return g.entry.NewCall(fn, args...)
+}
+
+// genBinary generates a binary operation (arithmetic, bitwise, shift,
+// comparison). Logical operators are handled separately because they
+// short-circuit and need basic blocks.
+func (g *Gen) genBinary(e *ast.BinaryExpression, info *typechecker.Info) value.Value {
+	switch e.Operator {
+	case "&&", "||":
+		return g.genLogical(e, info)
+	}
+
+	left := g.genExpr(e.Left, info)
+	right := g.genExpr(e.Right, info)
+
+	typ := info.TypeOf(e.Left)
+	basic, ok := typ.(*typechecker.Basic)
+	if !ok {
+		g.ctx.ErrorfAt(
+			diag.KindInternal, e.Span(),
+			"binary expression on non basic type %v", typ,
+		)
+		return constant.NewUndef(types.Void)
+	}
+
+	switch e.Operator {
+	case "+":
+		if basic.IsFloat() {
+			return g.entry.NewFAdd(left, right)
+		}
+		return g.entry.NewAdd(left, right)
+
+	case "-":
+		if basic.IsFloat() {
+			return g.entry.NewFSub(left, right)
+		}
+		return g.entry.NewSub(left, right)
+
+	case "*":
+		if basic.IsFloat() {
+			return g.entry.NewFMul(left, right)
+		}
+		return g.entry.NewMul(left, right)
+
+	case "/":
+		if basic.IsFloat() {
+			return g.entry.NewFDiv(left, right)
+		}
+		if basic.Kind == typechecker.KindUint {
+			return g.entry.NewUDiv(left, right)
+		}
+		return g.entry.NewSDiv(left, right)
+
+	case "%":
+		if basic.Kind == typechecker.KindUint {
+			return g.entry.NewURem(left, right)
+		}
+		return g.entry.NewSRem(left, right)
+
+	case "<<":
+		return g.entry.NewShl(left, right)
+
+	case ">>":
+		if basic.Kind == typechecker.KindUint {
+			return g.entry.NewLShr(left, right)
+		}
+		return g.entry.NewAShr(left, right)
+
+	case "&":
+		return g.entry.NewAnd(left, right)
+
+	case "|":
+		return g.entry.NewOr(left, right)
+
+	case "^":
+		return g.entry.NewXor(left, right)
+
+	case "<", "<=", ">", ">=", "==", "!=":
+		return g.genComparison(e, left, right, basic)
+	}
+
+	g.ctx.ErrorfAt(
+		diag.KindInternal, e.Span(),
+		"unknown binary operator %q", e.Operator,
+	)
+	return constant.NewUndef(types.Void)
+}
+
+// genComparison generates a binary comparison between numbers.
+func (g *Gen) genComparison(e *ast.BinaryExpression, left, right value.Value, basic *typechecker.Basic) value.Value {
+	if basic.IsFloat() {
+		var pred enum.FPred
+		switch e.Operator {
+		case "<":
+			pred = enum.FPredOLT
+
+		case "<=":
+			pred = enum.FPredOLE
+
+		case ">":
+			pred = enum.FPredOGT
+
+		case ">=":
+			pred = enum.FPredOGE
+
+		case "==":
+			pred = enum.FPredOEQ
+
+		case "!=":
+			pred = enum.FPredUNE
+		}
+
+		return g.entry.NewFCmp(pred, left, right)
+	}
+
+	var pred enum.IPred
+	switch e.Operator {
+	case "==":
+		pred = enum.IPredEQ
+	case "!=":
+		pred = enum.IPredNE
+	}
+
+	if basic.Kind == typechecker.KindUint {
+		switch e.Operator {
+		case "<":
+			pred = enum.IPredULT
+
+		case "<=":
+			pred = enum.IPredULE
+
+		case ">":
+			pred = enum.IPredUGT
+
+		case ">=":
+			pred = enum.IPredUGE
+		}
+	} else {
+		switch e.Operator {
+		case "<":
+			pred = enum.IPredSLT
+
+		case "<=":
+			pred = enum.IPredSLE
+
+		case ">":
+			pred = enum.IPredSGT
+
+		case ">=":
+			pred = enum.IPredSGE
+		}
+	}
+
+	return g.entry.NewICmp(pred, left, right)
+}
+
+// genLogical emits short-circuit && and ||. The result is a phi node
+// selecting between the short-circuit constant and the right operand.
+func (g *Gen) genLogical(e *ast.BinaryExpression, info *typechecker.Info) value.Value {
+	isAnd := e.Operator == "&&"
+
+	left := g.genExpr(e.Left, info)
+	lhsBlock := g.entry
+
+	rhsBlock := g.cur.NewBlock("logical.rhs")
+	doneBlock := g.cur.NewBlock("logical.done")
+
+	if isAnd {
+		lhsBlock.NewCondBr(left, rhsBlock, doneBlock)
+	} else {
+		lhsBlock.NewCondBr(left, doneBlock, rhsBlock)
+	}
+
+	g.entry = rhsBlock
+	right := g.genExpr(e.Right, info)
+	rhsExit := g.entry
+	rhsExit.NewBr(doneBlock)
+
+	g.entry = doneBlock
+	shortCircuitVal := constant.NewBool(!isAnd)
+	return doneBlock.NewPhi(
+		ir.NewIncoming(shortCircuitVal, lhsBlock),
+		ir.NewIncoming(right, rhsExit),
+	)
 }

@@ -5,19 +5,21 @@ package parser
 type TreeSitterNodeKind int
 
 const (
-	Unknown                TreeSitterNodeKind = iota
-	VarDeclaration                            // var_declaration
-	ConstDeclaration                          // const_declaration
-	FunctionDeclaration                       // function_declaration
-	TypeDeclaration                           // type_declaration
-	BuiltinType                               // builtin_type
-	PointerType                               // pointer_type
-	Identifier                                // identifier
-	IntegerLiteral                            // integer_literal
-	FloatLiteral                              // float_literal
-	BoolLiteral                               // bool_literal
-	ReturnStatement                           // return_statement
-	FunctionCallExpression                    // function_call_expression, function_call_statement
+	Unknown                 TreeSitterNodeKind = iota
+	VarDeclaration                             // var_declaration
+	ConstDeclaration                           // const_declaration
+	FunctionDeclaration                        // function_declaration
+	TypeDeclaration                            // type_declaration
+	BuiltinType                                // builtin_type
+	PointerType                                // pointer_type
+	Identifier                                 // identifier
+	IntegerLiteral                             // integer_literal
+	FloatLiteral                               // float_literal
+	BoolLiteral                                // bool_literal
+	ReturnStatement                            // return_statement
+	FunctionCallExpression                     // function_call_expression, function_call_statement
+	BinaryExpression                           // binary_expression
+	ParenthesizedExpression                    // parenthesized_expression
 )
 
 // stringToKind return the corrisponding TreeSitterNodeKind
@@ -48,6 +50,10 @@ func stringToKind(s string) TreeSitterNodeKind {
 		return ReturnStatement
 	case "function_call_expression", "function_call_statement":
 		return FunctionCallExpression
+	case "binary_expression":
+		return BinaryExpression
+	case "parenthesized_expression":
+		return ParenthesizedExpression
 	}
 	return Unknown
 }

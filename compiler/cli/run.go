@@ -47,3 +47,8 @@ var runCmd = &cobra.Command{
 		return nil
 	},
 }
+
+func init() {
+	f := runCmd.Flags()
+	f.StringVar(&clangFlags, "clang-flags", "", "Extra flags to pass to clang (e.g. \"-O2 -Wall\")")
+}

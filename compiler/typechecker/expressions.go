@@ -22,14 +22,22 @@ func (c *Checker) inferExprInner(e ast.Expression, hint Type) Type {
 	switch e := e.(type) {
 	case *ast.IntegerExpression:
 		return c.inferInteger(e, hint)
+
 	case *ast.FloatExpression:
 		return c.inferFloat(e, hint)
+
 	case *ast.BoolExpression:
 		return Bool
+
 	case *ast.WordExpression:
 		return c.inferWord(e)
+
 	case *ast.FunctionCallExpression:
 		return c.inferCall(e)
+
+	case *ast.BinaryExpression:
+		return c.inferBinary(e, hint)
+
 	case *ast.ZeroValueExpression:
 		c.errorf(e.Span(), "cannot infer the type of a declaration without type and value")
 		return Invalid
@@ -218,4 +226,107 @@ func (c *Checker) inferConversion(e *ast.FunctionCallExpression, sym *Symbol) Ty
 
 	c.info.uses[e] = sym
 	return to
+}
+
+// inferBinary typechecks a binary expression.
+//
+// Unification strategy: both operands must have the same type. If
+// they don't, but one is a numeric literal, the literal is re-inferred
+// using the other operand's type as hint (`x + 5` where x is i32 makes
+// 5 an i32). This works because the literal rules already accept a hint.
+func (c *Checker) inferBinary(e *ast.BinaryExpression, hint Type) Type {
+	leftType := c.inferValue(e.Left, hint)
+	rightHint := hint
+	if leftType != Invalid && leftType != Void {
+		rightHint = leftType
+	}
+
+	rightType := c.inferValue(e.Right, rightHint)
+	if leftType == Invalid || rightType == Invalid {
+		return Invalid
+	}
+
+	if !Identical(leftType, rightType) {
+		if isNumericLiteral(e.Left) && isNumericType(rightType) {
+			lt := c.inferValue(e.Left, rightType)
+			if lt == Invalid {
+				return Invalid
+			}
+
+			leftType = lt
+		}
+
+		if !Identical(leftType, rightType) && isNumericLiteral(e.Right) && isNumericType(leftType) {
+			rt := c.inferValue(e.Right, leftType)
+			if rt == Invalid {
+				return Invalid
+			}
+
+			rightType = rt
+		}
+	}
+
+	if !Identical(leftType, rightType) {
+		c.errorf(e.Span(), "type mismatch in binary expression: %v and %v", leftType, rightType)
+		return Invalid
+	}
+
+	return c.binaryResultType(e, leftType)
+}
+
+// binaryResultType applies the operator rules to an already-unified
+// operand type.
+func (c *Checker) binaryResultType(e *ast.BinaryExpression, t Type) Type {
+	basic, ok := t.(*Basic)
+	if !ok {
+		c.errorf(e.Span(), "operator %q is not supported on type %v", e.Operator, t)
+		return Invalid
+	}
+
+	switch e.Operator {
+	case "+", "-", "*", "/", "<", "<=", ">", ">=":
+		if !basic.IsNumeric() {
+			c.errorf(e.Span(), "operator %q requires numeric operands, got %s", e.Operator, t)
+			return Invalid
+		}
+		return t
+
+	case "%", "<<", ">>", "&", "|", "^":
+		if !basic.IsInteger() {
+			c.errorf(e.Span(), "operator %q requires integer operands, got %s", e.Operator, t)
+			return Invalid
+		}
+		return t
+
+	case "==", "!=":
+		if basic.Kind != KindBool && !basic.IsNumeric() {
+			c.errorf(e.Span(), "operator %q is not supported on type %s", e.Operator, t)
+			return Invalid
+		}
+		return t
+
+	case "&&", "||":
+		if basic.Kind != KindBool {
+			c.errorf(e.Span(), "operator %q requires boolean operands, got %s", e.Operator, t)
+		}
+	}
+
+	c.internalf(e.Span(), "unknown binary operator %q", e.Operator)
+	return Invalid
+}
+
+// isNumericLiteral reports whether an expression is an integer or a float
+// ast expression.
+func isNumericLiteral(e ast.Expression) bool {
+	switch e.(type) {
+	case *ast.IntegerExpression, *ast.FloatExpression:
+		return true
+	}
+	return false
+}
+
+// isNumericType reports whether the given type is a numeric basic type.
+func isNumericType(t Type) bool {
+	b, ok := t.(*Basic)
+	return ok && b.IsNumeric()
 }

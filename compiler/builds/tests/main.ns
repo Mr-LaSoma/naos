@@ -1,19 +1,5 @@
-fn zero() -> int { return 0; }
-fn one() -> int { return 1; }
-fn same(n int) -> int { return n; }
-
-type T <= int;
-
-fn change(n int) -> T {
-    var temp <- T(n);
-    return temp;
-} 
-
-const x f32;
-const is_int bool;
-var zero_value <- zero();
+type A <= int;
 
 fn main() -> int {
-    var y <- change(3);
-    return same(one());
+    return A(6) * A(6);
 }
