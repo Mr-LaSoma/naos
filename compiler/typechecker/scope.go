@@ -36,11 +36,12 @@ func (k SymbolKind) String() string {
 
 // Symbol is a named entity known to the typechecker.
 type Symbol struct {
-	Name string
-	Kind SymbolKind
-	Type Type // for SymFunc this is a *Signature
-	Decl ast.Node
-	Span diag.Span
+	Name    string
+	Kind    SymbolKind
+	Type    Type // for SymFunc this is a *Signature
+	Decl    ast.Node
+	IsConst bool
+	Span    diag.Span
 }
 
 func (s *Symbol) String() string {
@@ -49,7 +50,7 @@ func (s *Symbol) String() string {
 
 // Mutable reports whether the symbol can be assigned to
 // (not used yet, ready for the assignment statements).
-func (s *Symbol) Mutable() bool { return s.Kind == SymVar || s.Kind == SymParam }
+func (s *Symbol) Mutable() bool { return s.Kind == SymVar || (s.Kind == SymParam && !s.IsConst) }
 
 // Scope is a lexical scope: a table of names with a link to the parent.
 type Scope struct {

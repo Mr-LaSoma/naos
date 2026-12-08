@@ -103,7 +103,16 @@ func (c *Checker) checkAssignment(s *ast.AssignmentStatement) {
 	c.info.types[target] = sym.Type
 
 	switch sym.Kind {
-	case SymVar, SymParam:
+	case SymVar:
+		// assignable
+
+	case SymParam:
+		if sym.IsConst {
+			c.errorf(target.Span(), "cannot assign to const parameter %q", target.Name)
+			c.notef(sym.Span, "%q declared here", target.Name)
+			c.inferValue(s.Value, sym.Type)
+			return
+		}
 		// assignable
 
 	case SymConst:

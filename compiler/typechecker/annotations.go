@@ -63,6 +63,14 @@ func (c *Checker) checkAnnotations(fd *ast.FunctionDeclaration) {
 		c.checkAnnotationArgs(ann, spec)
 		c.checkAnnotationExcludes(fd, ann, spec, reported)
 	}
+
+	if HasAnnotation(fd, "extern") {
+		for _, p := range fd.Parameters {
+			if p.IsConst {
+				c.errorf(p.Span(), "@extern functions cannot have const parameters")
+			}
+		}
+	}
 }
 
 // checkAnnotationExcludes reports a conflict when ann declares an

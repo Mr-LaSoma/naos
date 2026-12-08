@@ -174,10 +174,13 @@ func (p *Parser) parseFunctionParameters(node *ts.Node) []*ast.FunctionParameter
 			return nil
 		}
 
+		isConst := paramNode.ChildByFieldName("is_const") != nil
+
 		params = append(params, &ast.FunctionParameter{
-			Name:  paramNameNode.Utf8Text(p.ctx.Src.Bytes()),
-			Type:  paramType,
-			Span_: diag.SpanFromNode(paramNode, p.ctx.Src),
+			Name:    paramNameNode.Utf8Text(p.ctx.Src.Bytes()),
+			Type:    paramType,
+			IsConst: isConst,
+			Span_:   diag.SpanFromNode(paramNode, p.ctx.Src),
 		})
 	}
 	return params

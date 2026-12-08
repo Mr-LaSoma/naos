@@ -79,9 +79,10 @@ func (d *TypeDeclaration) String() string {
 // parameters, this could be used as a simple struct,
 // but we decided to implement the Node interface anyway
 type FunctionParameter struct {
-	Name  string
-	Type  Type
-	Span_ diag.Span
+	Name    string
+	Type    Type
+	IsConst bool
+	Span_   diag.Span
 }
 
 // implementations
@@ -89,7 +90,11 @@ type FunctionParameter struct {
 func (p *FunctionParameter) Span() diag.Span { return p.Span_ }
 
 func (p *FunctionParameter) String() string {
-	return fmt.Sprintf("%s %s", p.Name, p.Type.String())
+	prefix := ""
+	if p.IsConst {
+		prefix = "const "
+	}
+	return fmt.Sprintf("%s%s %s", prefix, p.Name, p.Type.String())
 }
 
 // FunctionDeclaration is the AST Declaration used for

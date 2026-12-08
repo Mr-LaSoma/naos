@@ -233,9 +233,16 @@ func (c *Checker) checkFunctionBody(fd *ast.FunctionDeclaration, sym *Symbol) {
 	defer c.popScope()
 
 	for i, p := range fd.Parameters {
-		ps := &Symbol{Name: p.Name, Kind: SymParam, Type: sig.Params[i], Decl: p, Span: p.Span()}
+		ps := &Symbol{
+			Name:    p.Name,
+			Kind:    SymParam,
+			Type:    sig.Params[i],
+			Decl:    p,
+			Span:    p.Span(),
+			IsConst: p.IsConst,
+		}
 		c.info.defs[p] = ps
-		c.scope.Insert(ps) // duplicates already reported by buildSignature
+		c.scope.Insert(ps)
 	}
 
 	terminates := c.checkBlock(fd.Body)

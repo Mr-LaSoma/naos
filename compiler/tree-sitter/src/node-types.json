@@ -589,6 +589,16 @@
     "type": "function_declaration_param",
     "named": true,
     "fields": {
+      "is_const": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "const",
+            "named": false
+          }
+        ]
+      },
       "name": {
         "multiple": false,
         "required": true,

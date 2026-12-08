@@ -1,13 +1,11 @@
-@inline
-fn plus_one(n int) -> int {
-    return n+1;
+@extern(file = "test.c", name = "testolo")
+fn test() -> int ---
+
+fn main() -> int {
+    return test();
 }
 
-@noinline
-fn plus_two(n int) -> int {
-    return n+2;
+
+fn function(const n int) -> void {
+    var x int <- n;
 }
-
-@extern(file = "file.c", name = "normal_c_function")
-fn my_c_function() -> int ---
-

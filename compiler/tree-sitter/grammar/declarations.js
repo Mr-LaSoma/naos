@@ -64,6 +64,7 @@ export const RULE_DECLARATIONS = {
     ),
 
     function_declaration_param: $ => seq(
+        optional(field("is_const", KEYWORDS.const)),
         field("name", $.identifier),
         field("type", $._type),
     ),
