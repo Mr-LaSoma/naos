@@ -58,6 +58,13 @@ func (g *Gen) declareFunction(fd *ast.FunctionDeclaration, info *typechecker.Inf
 
 	irFunc := g.module.NewFunc(externalName(fd), g.llvmType(sig.Result), params...)
 	g.funcByName[fd.Name] = irFunc
+
+	if typechecker.HasAnnotation(fd, "inline") {
+		irFunc.FuncAttrs = append(irFunc.FuncAttrs, enum.FuncAttrInlineHint)
+	}
+	if typechecker.HasAnnotation(fd, "noinline") {
+		irFunc.FuncAttrs = append(irFunc.FuncAttrs, enum.FuncAttrNoInline)
+	}
 }
 
 // externalName is the LLVM symbol the function is declared with.

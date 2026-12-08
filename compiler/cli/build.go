@@ -88,7 +88,11 @@ func buildFile(srcPath, outPath string, kind emitKind, opts *BuildOptions) error
 		return emitAST(srcPath, outPath)
 	}
 
-	m, err := loadAndGenerate(srcPath)
+	p, err := loadAndParse(srcPath)
+	if err != nil {
+		return err
+	}
+	m, err := p.module()
 	if err != nil {
 		return err
 	}
@@ -96,7 +100,10 @@ func buildFile(srcPath, outPath string, kind emitKind, opts *BuildOptions) error
 	if kind == EmitLLVM {
 		return writeLLVM(m, outPath)
 	}
-	return clangCompile(m, outPath, string(kind), opts)
+
+	externs := p.externalFiles()
+
+	return clangCompile(m, outPath, string(kind), opts, externs)
 }
 
 // emitAST parses srcPath and writes the AST text to outPath.

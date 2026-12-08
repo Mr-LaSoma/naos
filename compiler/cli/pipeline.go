@@ -113,7 +113,7 @@ func optimizedLLVM(srcPath string, opts *BuildOptions) (string, error) {
 
 // clangCompile writes the module as LLVM IR to a temp file and invokes
 // clang to produce the requested artifact. kind is "exec", "obj", or "asm".
-func clangCompile(m *ir.Module, outPath, kind string, opts *BuildOptions) error {
+func clangCompile(m *ir.Module, outPath, kind string, opts *BuildOptions, extraFiles []string) error {
 	tmp, err := os.CreateTemp("", "naos-*.ll")
 	if err != nil {
 		return fmt.Errorf("cannot create temp IR file: %w", err)
@@ -133,6 +133,11 @@ func clangCompile(m *ir.Module, outPath, kind string, opts *BuildOptions) error 
 	case "asm":
 		args = append(args, "-S")
 	}
+
+	if kind == "exec" {
+		args = append(args, extraFiles...)
+	}
+
 	args = append(args, opts.clangArgs()...)
 
 	vprint("Invoking clang to produce %s", outPath)
@@ -141,6 +146,41 @@ func clangCompile(m *ir.Module, outPath, kind string, opts *BuildOptions) error 
 		return fmt.Errorf("clang: %w\n%s", err, out)
 	}
 	return nil
+}
+
+// externalFiles returns the resolved paths of every file declared with
+// @extern(file = "..."), relative to the source file's directory.
+func (p *parsed) externalFiles() []string {
+	if p.info == nil || p.info.File == nil {
+		return nil
+	}
+	dir := filepath.Dir(p.path)
+	seen := map[string]bool{}
+	var files []string
+
+	for _, decl := range p.info.File.Declarations {
+		fd, ok := decl.(*ast.FunctionDeclaration)
+		if !ok {
+			continue
+		}
+		ann := typechecker.FindAnnotation(fd, "extern")
+		if ann == nil {
+			continue
+		}
+		file, ok := ann.Args["file"]
+		if !ok || file == "" {
+			continue
+		}
+		if !filepath.IsAbs(file) {
+			file = filepath.Join(dir, file)
+		}
+		if seen[file] {
+			continue
+		}
+		seen[file] = true
+		files = append(files, file)
+	}
+	return files
 }
 
 // reportDiagnostics prints ctx's diagnostics (respecting --ignore-* and
