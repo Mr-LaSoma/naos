@@ -21,11 +21,7 @@ func (g *Gen) llvmType(t typechecker.Type) types.Type {
 		// a new type has the same LLVM representation as its base type
 		return g.llvmType(t.Base)
 	case *typechecker.Signature:
-		params := make([]types.Type, len(t.Params))
-		for i, p := range t.Params {
-			params[i] = g.llvmType(p)
-		}
-		return types.NewFunc(g.llvmType(t.Result), params...)
+		return types.NewPointer(g.llvmFuncType(t))
 	}
 
 	g.ctx.ErrorfAt(diag.KindInternal, diag.Span{}, "unexpected semantic type %v", t)
@@ -130,4 +126,14 @@ func (g *Gen) genConstExpr(e ast.Expression, info *typechecker.Info) constant.Co
 	}
 
 	return nil
+}
+
+// llvmFuncType is the LLVM type of the function itself (no pointer).
+// Used by module.NewFunc and by pointer-to-function types.
+func (g *Gen) llvmFuncType(sig *typechecker.Signature) *types.FuncType {
+	params := make([]types.Type, len(sig.Params))
+	for i, p := range sig.Params {
+		params[i] = g.llvmType(p)
+	}
+	return types.NewFunc(g.llvmType(sig.Result), params...)
 }

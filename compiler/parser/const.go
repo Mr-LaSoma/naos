@@ -24,6 +24,7 @@ const (
 	AssignmentStatement                        // assignment_statement
 	Annotation                                 // annotation
 	AnnotationArgument                         // annotation_argument
+	FunctionType                               // function_type
 )
 
 // stringToKind return the corrisponding TreeSitterNodeKind
@@ -66,6 +67,8 @@ func stringToKind(s string) TreeSitterNodeKind {
 		return Annotation
 	case "annotation_argument":
 		return AnnotationArgument
+	case "function_type":
+		return FunctionType
 	}
 	return Unknown
 }

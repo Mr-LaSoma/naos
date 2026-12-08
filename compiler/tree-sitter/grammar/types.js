@@ -1,3 +1,6 @@
+import { KEYWORDS } from "./keywords.js";
+import { separatedBy } from "./utils.js";
+
 export const RULE_TYPES = {
 
     builtin_type: $ => choice(
@@ -13,9 +16,23 @@ export const RULE_TYPES = {
         field("type", $._type),
     ),
 
+    function_type: $ => seq(
+        KEYWORDS.fn,
+        '(',
+        optional(separatedBy(
+            field("parameter", $._type),
+            ',',
+            true,
+        )),
+        ')',
+        '->',
+        field("result", $._type),
+    ),
+
     _type: $ => choice(
         $.builtin_type,
         $.identifier,
         $.pointer_type,
+        $.function_type,
     ),
 }

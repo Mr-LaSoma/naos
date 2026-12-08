@@ -1,12 +1,15 @@
 @extern(file = "test.c", name = "testolo")
 fn test() -> int ---
 
-@testolo(file = "")
-fn main() -> int {
-    return test();
+fn do() -> int {
+    return 1;
 }
 
+fn main() -> int {
+    return call(do);
+}
 
-fn function(const a int) -> void {
-    var x int <- n;
+fn call(func fn() -> int) -> int {
+    func <- test;
+    return func();
 }

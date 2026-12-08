@@ -144,11 +144,8 @@ func (c *Checker) inferWord(e *ast.WordExpression) Type {
 	c.info.uses[e] = sym
 
 	switch sym.Kind {
-	case SymVar, SymConst, SymParam:
+	case SymVar, SymConst, SymParam, SymFunc:
 		return sym.Type
-	case SymFunc:
-		// when function values exist, return sym.Type (a *Signature) here
-		c.errorf(e.Span(), "function %q cannot be used as a value", e.Name)
 	default:
 		c.errorf(e.Span(), "%q is a %s, not a value", e.Name, sym.Kind)
 	}
@@ -180,6 +177,16 @@ func (c *Checker) inferCall(e *ast.FunctionCallExpression) Type {
 		return c.inferFunctionCall(e, sym)
 	case SymType:
 		return c.inferConversion(e, sym)
+	case SymVar, SymConst, SymParam:
+		if sig, ok := sym.Type.(*Signature); ok {
+			return c.inferIndirectCall(e, sym, sig)
+		}
+		c.errorf(e.Span(), "%q is a %s of type %s, not a function", e.Name, sym.Kind, sym.Type)
+		c.notef(sym.Span, "%q declared here", e.Name)
+		for _, arg := range e.Arguments {
+			c.inferValue(arg, nil)
+		}
+		return Invalid
 	default:
 		c.errorf(e.Span(), "%q is a %s, not a function", e.Name, sym.Kind)
 		c.notef(sym.Span, "%q declared here", e.Name)
@@ -443,4 +450,25 @@ func (c *Checker) inferUnaryNumeric(e *ast.UnaryExpression, op string, hint Type
 		return Invalid
 	}
 	return t
+}
+
+// inferIndirectCall checks a call through a function-typed value
+// ("var f fn() -> int = ...; f();").
+func (c *Checker) inferIndirectCall(e *ast.FunctionCallExpression, sym *Symbol, sig *Signature) Type {
+	if len(e.Arguments) != len(sig.Params) {
+		c.errorf(e.Span(), "call expects %d argument(s), got %d",
+			len(sig.Params), len(e.Arguments))
+		c.notef(sym.Span, "%q declared here", e.Name)
+	}
+
+	for i, arg := range e.Arguments {
+		if i < len(sig.Params) {
+			c.checkAssignable(arg, sig.Params[i])
+		} else {
+			c.inferValue(arg, nil)
+		}
+	}
+
+	c.info.uses[e] = sym
+	return sig.Result
 }

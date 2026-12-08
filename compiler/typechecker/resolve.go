@@ -36,6 +36,21 @@ func (c *Checker) resolveType(t ast.Type) Type {
 			return Invalid
 		}
 		return &Pointer{Inner: inner}
+
+	case *ast.FunctionType:
+		params := make([]Type, 0, len(t.Params))
+		for _, pt := range t.Params {
+			r := c.resolveStorageType(pt)
+			if r == Invalid {
+				return Invalid
+			}
+			params = append(params, r)
+		}
+		result := c.resolveType(t.Result)
+		if result == Invalid {
+			return Invalid
+		}
+		return &Signature{Params: params, Result: result}
 	}
 
 	c.internalf(t.Span(), "unexpected type node %T", t)

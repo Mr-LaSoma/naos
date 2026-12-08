@@ -86,18 +86,35 @@ func (g *Gen) genWord(e *ast.WordExpression, info *typechecker.Info) value.Value
 		return constant.NewUndef(types.Void)
 	}
 
+	// a function used as a value: its LLVM pointer
+	if sym.Kind == typechecker.SymFunc {
+		if fn, ok := g.funcByName[sym.Name]; ok {
+			return fn
+		}
+		g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "function %q not found", e.Name)
+		return constant.NewUndef(types.Void)
+	}
+
+	if v := g.loadSymbol(sym); v != nil {
+		return v
+	}
+
+	g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "undefined value %q", e.Name)
+	return constant.NewUndef(types.Void)
+}
+
+// loadSymbol loads the current value of a variable, constant, or
+// parameter from its storage (alloca slot or global).
+func (g *Gen) loadSymbol(sym *typechecker.Symbol) value.Value {
 	if ptr, ok := g.locals[sym.Decl]; ok {
 		return g.entry.NewLoad(g.llvmType(sym.Type), ptr)
 	}
-
 	for _, gl := range g.module.Globals {
 		if gl.Name() == sym.Name {
 			return g.entry.NewLoad(g.llvmType(sym.Type), gl)
 		}
 	}
-
-	g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "undefined value %q", e.Name)
-	return constant.NewUndef(types.Void)
+	return nil
 }
 
 // genCall generates a function call, evaluating the arguments first.
@@ -111,26 +128,14 @@ func (g *Gen) genCall(e *ast.FunctionCallExpression, info *typechecker.Info) val
 		return constant.NewUndef(types.Void)
 	}
 
-	// a type conversion: just return the argument value
+	// Type conversion
 	if sym.Kind == typechecker.SymType {
 		if len(e.Arguments) != 1 {
 			g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "conversion %q expects 1 argument", e.Name)
 			return constant.NewUndef(types.Void)
 		}
-
 		arg := g.genExpr(e.Arguments[0], info)
 		return g.convertValue(arg, info.TypeOf(e.Arguments[0]), info.TypeOf(e), e.Span())
-	}
-
-	if sym.Kind != typechecker.SymFunc {
-		g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "no function symbol for %q", e.Name)
-		return constant.NewUndef(types.Void)
-	}
-
-	fn := g.funcByName[e.Name]
-	if fn == nil {
-		g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "function %q not found", e.Name)
-		return constant.NewUndef(types.Void)
 	}
 
 	args := make([]value.Value, len(e.Arguments))
@@ -138,7 +143,28 @@ func (g *Gen) genCall(e *ast.FunctionCallExpression, info *typechecker.Info) val
 		args[i] = g.genExpr(a, info)
 	}
 
-	return g.entry.NewCall(fn, args...)
+	// Direct call
+	if sym.Kind == typechecker.SymFunc {
+		fn := g.funcByName[sym.Name]
+		if fn == nil {
+			g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "function %q not found", e.Name)
+			return constant.NewUndef(types.Void)
+		}
+		return g.entry.NewCall(fn, args...)
+	}
+
+	// Indirect call through a function-typed value
+	if _, ok := sym.Type.(*typechecker.Signature); ok {
+		callee := g.loadSymbol(sym)
+		if callee == nil {
+			g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "cannot load function pointer %q", e.Name)
+			return constant.NewUndef(types.Void)
+		}
+		return g.entry.NewCall(callee, args...)
+	}
+
+	g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "no function symbol for %q", e.Name)
+	return constant.NewUndef(types.Void)
 }
 
 // genBinary generates a binary operation (arithmetic, bitwise, shift,

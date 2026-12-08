@@ -1,6 +1,10 @@
 package ast
 
-import "github.com/Mr-LaSoma/naos-scuola/diag"
+import (
+	"strings"
+
+	"github.com/Mr-LaSoma/naos-scuola/diag"
+)
 
 // InferredType is used when a variable or a constant declaration
 // are declared without a specific type ":=", this will discover
@@ -57,3 +61,29 @@ type PointerType struct {
 func (t *PointerType) Span() diag.Span { return t.Span_ }
 func (t *PointerType) Type()           {}
 func (t *PointerType) String() string  { return "*" + t.Inner.String() }
+
+// FunctionType is a first-class function type: "fn(T1, T2) -> R".
+// A value of this type is a pointer to a function, so no "*" is
+// written; the pointer-ness is inherent.
+type FunctionType struct {
+	Params []Type
+	Result Type
+	Span_  diag.Span
+}
+
+func (t *FunctionType) Span() diag.Span { return t.Span_ }
+func (t *FunctionType) Type()           {}
+
+func (t *FunctionType) String() string {
+	var sb strings.Builder
+	sb.WriteString("fn(")
+	for i, p := range t.Params {
+		if i != 0 {
+			sb.WriteString(", ")
+		}
+		sb.WriteString(p.String())
+	}
+	sb.WriteString(") -> ")
+	sb.WriteString(t.Result.String())
+	return sb.String()
+}

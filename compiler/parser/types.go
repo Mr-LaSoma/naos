@@ -43,6 +43,13 @@ func (p *Parser) parseGenericType(node *ts.Node) ast.Type {
 			Name:  node.Utf8Text(p.ctx.Src.Bytes()),
 			Span_: diag.SpanFromNode(node, p.ctx.Src),
 		}
+
+	case FunctionType:
+		t := p.parseFunctionType(node)
+		if t == nil {
+			return nil
+		}
+		return t
 	}
 
 	p.ctx.Errorf(
@@ -50,4 +57,45 @@ func (p *Parser) parseGenericType(node *ts.Node) ast.Type {
 		"unexpected type %q", node.Kind(),
 	)
 	return nil
+}
+
+// parseFunctionType parses "fn(T1, T2) -> R". The result is always the
+// LAST named child of the node (grammar guarantee), and parameters are
+// every other named child.
+func (p *Parser) parseFunctionType(node *ts.Node) *ast.FunctionType {
+	n := node.NamedChildCount()
+	if n == 0 {
+		p.ctx.Errorf(diag.KindInternal, node, "function type without result type")
+		return nil
+	}
+
+	params := make([]ast.Type, 0, n-1)
+	for i := uint(0); i < n-1; i++ {
+		child := node.NamedChild(i)
+		if child == nil {
+			p.ctx.Errorf(diag.KindInternal, node, "unexpected nil parameter %d", i)
+			return nil
+		}
+		pt := p.parseGenericType(child)
+		if pt == nil {
+			return nil
+		}
+		params = append(params, pt)
+	}
+
+	resultNode := node.NamedChild(n - 1)
+	if resultNode == nil {
+		p.ctx.Errorf(diag.KindInternal, node, "unexpected nil result type")
+		return nil
+	}
+	result := p.parseGenericType(resultNode)
+	if result == nil {
+		return nil
+	}
+
+	return &ast.FunctionType{
+		Params: params,
+		Result: result,
+		Span_:  diag.SpanFromNode(node, p.ctx.Src),
+	}
 }
