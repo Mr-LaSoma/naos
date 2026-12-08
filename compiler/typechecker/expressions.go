@@ -38,6 +38,9 @@ func (c *Checker) inferExprInner(e ast.Expression, hint Type) Type {
 	case *ast.BinaryExpression:
 		return c.inferBinary(e, hint)
 
+	case *ast.UnaryExpression:
+		return c.inferUnary(e, hint)
+
 	case *ast.ZeroValueExpression:
 		c.errorf(e.Span(), "cannot infer the type of a declaration without type and value")
 		return Invalid
@@ -329,4 +332,95 @@ func isNumericLiteral(e ast.Expression) bool {
 func isNumericType(t Type) bool {
 	b, ok := t.(*Basic)
 	return ok && b.IsNumeric()
+}
+
+// inferUnary typechecks a unary expression.
+//
+//	-x : x must be signed integer or float  (Rust-style: no - on unsigned)
+//	+x : x must be numeric                  (no-op at runtime)
+//	~x : x must be integer (signed/unsigned)
+//	!x : x must be bool
+func (c *Checker) inferUnary(e *ast.UnaryExpression, hint Type) Type {
+	switch e.Operator {
+	case "-":
+		return c.inferUnaryMinus(e, hint)
+	case "+":
+		return c.inferUnaryNumeric(e, e.Operator, hint)
+	case "~":
+		t := c.inferValue(e.Operand, hint)
+		if t == Invalid {
+			return Invalid
+		}
+		b, ok := t.(*Basic)
+		if !ok || !b.IsInteger() {
+			c.errorf(e.Span(), "operator %q requires an integer operand, got %s", e.Operator, t)
+			return Invalid
+		}
+		return t
+	case "!":
+		t := c.inferValue(e.Operand, Bool)
+		if t == Invalid {
+			return Invalid
+		}
+		if t != Bool {
+			c.errorf(e.Span(), "operator %q requires a bool operand, got %s", e.Operator, t)
+			return Invalid
+		}
+		return Bool
+	}
+	c.internalf(e.Span(), "unknown unary operator %q", e.Operator)
+	return Invalid
+}
+
+// inferUnaryMinus handles "-x". Besides the numeric check, it has a
+// special case for the smallest representable literal: with
+// `var x: i32 = -2147483648`, `2147483648` alone doesn't fit in i32,
+// but the negated value does, so we must not report an "does not fit"
+// error on the operand.
+func (c *Checker) inferUnaryMinus(e *ast.UnaryExpression, hint Type) Type {
+	if lit, ok := e.Operand.(*ast.IntegerExpression); ok {
+		if h, ok := hint.(*Basic); ok && h.Kind == KindInt {
+			if v, ok := new(big.Int).SetString("-"+lit.Value, 10); ok {
+				min, max := h.IntRange()
+				if v.Cmp(min) >= 0 && v.Cmp(max) <= 0 {
+					c.info.types[lit] = h
+					return h
+				}
+				c.errorf(e.Span(),
+					"literal -%s does not fit in type %s (range %s..%s)",
+					lit.Value, h, min, max)
+				c.info.types[lit] = Invalid
+				return Invalid
+			}
+		}
+	}
+
+	t := c.inferValue(e.Operand, hint)
+	if t == Invalid {
+		return Invalid
+	}
+	b, ok := t.(*Basic)
+	if !ok || !b.IsNumeric() {
+		c.errorf(e.Span(), "operator %q requires a numeric operand, got %s", e.Operator, t)
+		return Invalid
+	}
+	if b.Kind == KindUint {
+		c.errorf(e.Span(), "operator %q cannot be applied to unsigned type %s", e.Operator, t)
+		return Invalid
+	}
+	return t
+}
+
+// inferUnaryNumeric handles all the unary operators (e.g "+") that needs a numeric type
+func (c *Checker) inferUnaryNumeric(e *ast.UnaryExpression, op string, hint Type) Type {
+	t := c.inferValue(e.Operand, hint)
+	if t == Invalid {
+		return Invalid
+	}
+	b, ok := t.(*Basic)
+	if !ok || !b.IsNumeric() {
+		c.errorf(e.Span(), "operator %q requires a numeric operand, got %s", op, t)
+		return Invalid
+	}
+	return t
 }

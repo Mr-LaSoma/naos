@@ -1,5 +1,11 @@
-type A <= int;
+type A <- int;
+type B <= int;
 
 fn main() -> int {
-    return A(6) * A(6);
+    var x A <- -1;
+
+    var y B <- B(-1);
+    var z B <- y + B(1);
+    
+    return -x;
 }

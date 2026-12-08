@@ -6,6 +6,7 @@ export const RULE_EXPRESSIONS = {
     _expression: $ => choice(
         $._literal, $.function_call_expression,
         $.binary_expression, $.parenthesized_expression,
+        $.unary_expression,
     ),
 
 
@@ -87,6 +88,15 @@ export const RULE_EXPRESSIONS = {
         )),
     ),
 
+    // +------------------+
+    // | Unary Expression |
+    // +------------------+
+
+    unary_expression: $ => prec(PREC.unary, seq(
+        field("operator", choice('-', '+', '!', '~')),
+        field("operand", $._expression)
+    )),
+
     // +------------------------+
     // | Parenthesis Expression |
     // +------------------------+
@@ -96,4 +106,5 @@ export const RULE_EXPRESSIONS = {
         field("inner", $._expression),
         ')'
     ),
+
 }

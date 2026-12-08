@@ -12,5 +12,6 @@ export const PREC = {
   comparison: 7, // < <= > >=
   shift: 8, // << >>
   additive: 9, // + -
-  multiplicative: 10 // * / %
+  multiplicative: 10, // * / %
+  unary: 11 // - ~ + !
 }

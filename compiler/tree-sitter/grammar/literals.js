@@ -162,19 +162,13 @@ export const REGEXP_IDENTIFIER  = new RegExp(IDENTIFIER)
 // +-------+
 
 export const RULE_LITERALS = {
-    integer_literal:    $ => token(seq(
-        optional(field("sign", choice('+', '-'))),
-        choice(
-            REGEXP_HEXADECIMAL_NUMBER, REGEXP_OCTAL_NUMBER,
-            REGEXP_BINARY_NUMBER, REGEXP_DECIMAL_NUMBER,
-        )
+    integer_literal:    $ => token(choice(
+        REGEXP_HEXADECIMAL_NUMBER, REGEXP_OCTAL_NUMBER,
+        REGEXP_BINARY_NUMBER, REGEXP_DECIMAL_NUMBER,
     )),
 
-    float_literal:      $ => token(seq(
-        optional(field("sign", choice('+', '-'))),
-        choice(
-          REGEXP_FLOAT_NUMBER, REGEXP_FLOAT_NUMBER_EXP,
-        )
+    float_literal:      $ => token(choice(
+        REGEXP_FLOAT_NUMBER, REGEXP_FLOAT_NUMBER_EXP,
     )),
 
     bool_literal: $ => choice("false", "true"),

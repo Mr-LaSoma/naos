@@ -108,8 +108,26 @@ type BinaryExpression struct {
 	Span_    diag.Span
 }
 
+// implementations
+
 func (e *BinaryExpression) Span() diag.Span { return e.Span_ }
 func (e *BinaryExpression) Expression()     {}
 func (e *BinaryExpression) String() string {
 	return fmt.Sprintf("%v %s %v", e.Left, e.Operator, e.Right)
+}
+
+// UnaryExpression is the AST node for a prefix unary operation
+// (e.g. "-x", "!b", "~n").
+type UnaryExpression struct {
+	Operator string
+	Operand  Expression
+	Span_    diag.Span
+}
+
+// implementations
+
+func (e *UnaryExpression) Span() diag.Span { return e.Span_ }
+func (e *UnaryExpression) Expression()     {}
+func (e *UnaryExpression) String() string {
+	return fmt.Sprintf("(%s%v)", e.Operator, e.Operand)
 }

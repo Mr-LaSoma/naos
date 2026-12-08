@@ -35,6 +35,9 @@ func (g *Gen) genExpr(e ast.Expression, info *typechecker.Info) value.Value {
 
 	case *ast.BinaryExpression:
 		return g.genBinary(e, info)
+
+	case *ast.UnaryExpression:
+		return g.genUnary(e, info)
 	}
 
 	g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "unexpected expression %T", e)
@@ -326,4 +329,49 @@ func (g *Gen) genLogical(e *ast.BinaryExpression, info *typechecker.Info) value.
 		ir.NewIncoming(shortCircuitVal, lhsBlock),
 		ir.NewIncoming(right, rhsExit),
 	)
+}
+
+// genUnary emits a prefix unary operation.
+//
+//	+x : no-op, just the operand
+//	-x : sub 0, x  (int)   /  fneg x  (float)
+//	~x : xor x, -1
+//	!x : xor x, true   (i1)
+func (g *Gen) genUnary(e *ast.UnaryExpression, info *typechecker.Info) value.Value {
+	switch e.Operator {
+	case "+":
+		return g.genExpr(e.Operand, info)
+
+	case "-":
+		if lit, ok := e.Operand.(*ast.IntegerExpression); ok {
+			if it, ok := g.llvmType(info.TypeOf(e)).(*types.IntType); ok {
+				if c, err := constant.NewIntFromString(it, "-"+lit.Value); err == nil {
+					return c
+				}
+			}
+		}
+		operand := g.genExpr(e.Operand, info)
+		if b, ok := info.TypeOf(e).(*typechecker.Basic); ok && b.IsFloat() {
+			return g.entry.NewFNeg(operand)
+		}
+		zero := constant.NewZeroInitializer(operand.Type())
+		return g.entry.NewSub(zero, operand)
+
+	case "~":
+		operand := g.genExpr(e.Operand, info)
+		it, ok := operand.Type().(*types.IntType)
+		if !ok {
+			g.ctx.ErrorfAt(diag.KindInternal, e.Span(),
+				"bitwise not on non-integer type %v", operand.Type())
+			return constant.NewUndef(types.Void)
+		}
+		return g.entry.NewXor(operand, constant.NewInt(it, -1))
+
+	case "!":
+		operand := g.genExpr(e.Operand, info)
+		return g.entry.NewXor(operand, constant.NewBool(true))
+	}
+
+	g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "unknown unary operator %q", e.Operator)
+	return constant.NewUndef(types.Void)
 }

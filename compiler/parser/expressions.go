@@ -64,6 +64,13 @@ func (p *Parser) parseGenericExpression(node *ts.Node) ast.Expression {
 		}
 
 		return p.parseGenericExpression(inner)
+
+	case UnaryExpression:
+		e := p.parseUnaryExpression(node)
+		if e == nil {
+			return nil
+		}
+		return e
 	}
 
 	p.ctx.Errorf(
@@ -244,6 +251,38 @@ func (p *Parser) parseBinaryExpression(node *ts.Node) *ast.BinaryExpression {
 		Operator: operatorNode.Utf8Text(p.ctx.Src.Bytes()),
 		Left:     left,
 		Right:    right,
+		Span_:    diag.SpanFromNode(node, p.ctx.Src),
+	}
+}
+
+// parseUnaryExpression parses a unary_expression node
+func (p *Parser) parseUnaryExpression(node *ts.Node) *ast.UnaryExpression {
+	operatorNode := node.ChildByFieldName("operator")
+	if operatorNode == nil {
+		p.ctx.Errorf(
+			diag.KindInternal, node,
+			"%s", "unary expression without operator",
+		)
+		return nil
+	}
+
+	operandNode := node.ChildByFieldName("operand")
+	if operatorNode == nil {
+		p.ctx.Errorf(
+			diag.KindInternal, node,
+			"%s", "unary expression without operand",
+		)
+		return nil
+	}
+
+	operand := p.parseGenericExpression(operandNode)
+	if operand == nil {
+		return nil
+	}
+
+	return &ast.UnaryExpression{
+		Operator: operatorNode.Utf8Text(p.ctx.Src.Bytes()),
+		Operand:  operand,
 		Span_:    diag.SpanFromNode(node, p.ctx.Src),
 	}
 }

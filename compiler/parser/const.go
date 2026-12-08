@@ -20,6 +20,7 @@ const (
 	FunctionCallExpression                     // function_call_expression, function_call_statement
 	BinaryExpression                           // binary_expression
 	ParenthesizedExpression                    // parenthesized_expression
+	UnaryExpression                            // unary_expression
 )
 
 // stringToKind return the corrisponding TreeSitterNodeKind
@@ -54,6 +55,8 @@ func stringToKind(s string) TreeSitterNodeKind {
 		return BinaryExpression
 	case "parenthesized_expression":
 		return ParenthesizedExpression
+	case "unary_expression":
+		return UnaryExpression
 	}
 	return Unknown
 }

@@ -12,53 +12,23 @@
     "integer_literal": {
       "type": "TOKEN",
       "content": {
-        "type": "SEQ",
+        "type": "CHOICE",
         "members": [
           {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "FIELD",
-                "name": "sign",
-                "content": {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "STRING",
-                      "value": "+"
-                    },
-                    {
-                      "type": "STRING",
-                      "value": "-"
-                    }
-                  ]
-                }
-              },
-              {
-                "type": "BLANK"
-              }
-            ]
+            "type": "PATTERN",
+            "value": "0x[0-9a-fA-F](?:_?[0-9a-fA-F])*"
           },
           {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "PATTERN",
-                "value": "0x[0-9a-fA-F](?:_?[0-9a-fA-F])*"
-              },
-              {
-                "type": "PATTERN",
-                "value": "0o[0-7](?:_?[0-7])*"
-              },
-              {
-                "type": "PATTERN",
-                "value": "0b[01](?:_?[01])*"
-              },
-              {
-                "type": "PATTERN",
-                "value": "(?:0|[1-9](?:_?[0-9])*)"
-              }
-            ]
+            "type": "PATTERN",
+            "value": "0o[0-7](?:_?[0-7])*"
+          },
+          {
+            "type": "PATTERN",
+            "value": "0b[01](?:_?[01])*"
+          },
+          {
+            "type": "PATTERN",
+            "value": "(?:0|[1-9](?:_?[0-9])*)"
           }
         ]
       }
@@ -66,45 +36,15 @@
     "float_literal": {
       "type": "TOKEN",
       "content": {
-        "type": "SEQ",
+        "type": "CHOICE",
         "members": [
           {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "FIELD",
-                "name": "sign",
-                "content": {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "STRING",
-                      "value": "+"
-                    },
-                    {
-                      "type": "STRING",
-                      "value": "-"
-                    }
-                  ]
-                }
-              },
-              {
-                "type": "BLANK"
-              }
-            ]
+            "type": "PATTERN",
+            "value": "(?:0|[1-9](?:_?[0-9])*)\\.[0-9](?:_?[0-9])*"
           },
           {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "PATTERN",
-                "value": "(?:0|[1-9](?:_?[0-9])*)\\.[0-9](?:_?[0-9])*"
-              },
-              {
-                "type": "PATTERN",
-                "value": "(?:(?:0|[1-9](?:_?[0-9])*)|(?:0|[1-9](?:_?[0-9])*)\\.[0-9](?:_?[0-9])*)[eE][+-]?[0-9](?:_?[0-9])*"
-              }
-            ]
+            "type": "PATTERN",
+            "value": "(?:(?:0|[1-9](?:_?[0-9])*)|(?:0|[1-9](?:_?[0-9])*)\\.[0-9](?:_?[0-9])*)[eE][+-]?[0-9](?:_?[0-9])*"
           }
         ]
       }
@@ -275,6 +215,10 @@
         {
           "type": "SYMBOL",
           "name": "parenthesized_expression"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "unary_expression"
         }
       ]
     },
@@ -760,6 +704,48 @@
           }
         }
       ]
+    },
+    "unary_expression": {
+      "type": "PREC",
+      "value": 11,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "FIELD",
+            "name": "operator",
+            "content": {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "STRING",
+                  "value": "-"
+                },
+                {
+                  "type": "STRING",
+                  "value": "+"
+                },
+                {
+                  "type": "STRING",
+                  "value": "!"
+                },
+                {
+                  "type": "STRING",
+                  "value": "~"
+                }
+              ]
+            }
+          },
+          {
+            "type": "FIELD",
+            "name": "operand",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_expression"
+            }
+          }
+        ]
+      }
     },
     "parenthesized_expression": {
       "type": "SEQ",
