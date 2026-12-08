@@ -22,6 +22,8 @@ const (
 	ParenthesizedExpression                    // parenthesized_expression
 	UnaryExpression                            // unary_expression
 	AssignmentStatement                        // assignment_statement
+	Annotation                                 // annotation
+	AnnotationArgument                         // annotation_argument
 )
 
 // stringToKind return the corrisponding TreeSitterNodeKind
@@ -60,6 +62,10 @@ func stringToKind(s string) TreeSitterNodeKind {
 		return UnaryExpression
 	case "assignment_statement":
 		return AssignmentStatement
+	case "annotation":
+		return Annotation
+	case "annotation_argument":
+		return AnnotationArgument
 	}
 	return Unknown
 }

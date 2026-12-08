@@ -27,6 +27,8 @@ type Gen struct {
 	// locals maps a local variable declaration to the value holding it.
 	locals map[ast.Node]value.Value
 
+	funcByName map[string]*ir.Func
+
 	// globalInits holds globals whose initializer is not a compile-time
 	// constant. They are initialized at runtime by the generated
 	// __naos_global_init constructor.
@@ -41,9 +43,10 @@ type globalInit struct {
 
 func NewGen(ctx *diag.Ctx) *Gen {
 	return &Gen{
-		ctx:    ctx,
-		module: ir.NewModule(),
-		locals: map[ast.Node]value.Value{},
+		ctx:        ctx,
+		module:     ir.NewModule(),
+		locals:     map[ast.Node]value.Value{},
+		funcByName: map[string]*ir.Func{},
 	}
 }
 
@@ -68,14 +71,4 @@ func (g *Gen) GenerateFile(info *typechecker.Info) *ir.Module {
 
 func Generate(ctx *diag.Ctx, info *typechecker.Info) *ir.Module {
 	return NewGen(ctx).GenerateFile(info)
-}
-
-// findFunc returns the module function with the given name, or nil.
-func (g *Gen) findFunc(name string) *ir.Func {
-	for _, f := range g.module.Funcs {
-		if f.Name() == name {
-			return f
-		}
-	}
-	return nil
 }

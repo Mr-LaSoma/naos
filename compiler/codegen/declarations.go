@@ -39,8 +39,6 @@ func (g *Gen) parseTopLevelDeclaration(decl ast.Declaration, info *typechecker.I
 	return false
 }
 
-// declareFunction creates the LLVM function (signature only, no body) so
-// that other functions can already call it. It is run in the first pass.
 func (g *Gen) declareFunction(fd *ast.FunctionDeclaration, info *typechecker.Info) {
 	sym := info.SymbolOf(fd)
 	if sym == nil {
@@ -57,19 +55,33 @@ func (g *Gen) declareFunction(fd *ast.FunctionDeclaration, info *typechecker.Inf
 	for i, p := range fd.Parameters {
 		params[i] = ir.NewParam(p.Name, g.llvmType(sig.Params[i]))
 	}
-	g.module.NewFunc(fd.Name, g.llvmType(sig.Result), params...)
+
+	irFunc := g.module.NewFunc(externalName(fd), g.llvmType(sig.Result), params...)
+	g.funcByName[fd.Name] = irFunc
+}
+
+// externalName is the LLVM symbol the function is declared with.
+// @extern(name = "x") overrides the source name (e.g. the Naos function
+// "my_c_function" can be linked against a C symbol "normal_c_function").
+func externalName(fd *ast.FunctionDeclaration) string {
+	if ann := typechecker.FindAnnotation(fd, "extern"); ann != nil {
+		if v, ok := ann.Args["name"]; ok {
+			return v
+		}
+	}
+	return fd.Name
 }
 
 // generateFunctionBody fills in the body of a function that was already
 // declared in the first pass.
 func (g *Gen) generateFunctionBody(fd *ast.FunctionDeclaration, info *typechecker.Info) bool {
-	fn := g.findFunc(fd.Name)
+	fn := g.funcByName[fd.Name]
 	if fn == nil {
 		g.ctx.ErrorfAt(diag.KindInternal, fd.Span(), "function %q was not declared", fd.Name)
 		return false
 	}
 	if fn.Blocks != nil {
-		return true // already generated
+		return true
 	}
 
 	sym := info.SymbolOf(fd)
@@ -79,6 +91,7 @@ func (g *Gen) generateFunctionBody(fd *ast.FunctionDeclaration, info *typechecke
 		return false
 	}
 
+	// bodyless function (builtin / extern): declare only.
 	if fd.Body == nil {
 		return true
 	}
@@ -108,7 +121,6 @@ func (g *Gen) generateFunctionBody(fd *ast.FunctionDeclaration, info *typechecke
 			g.entry.NewRet(constant.NewUndef(g.llvmType(sig.Result)))
 		}
 	}
-
 	return true
 }
 

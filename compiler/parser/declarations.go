@@ -188,6 +188,8 @@ func (p *Parser) parseFunctionParameters(node *ts.Node) []*ast.FunctionParameter
 //
 // NOTE: if the method finds any kind of error it will return a nil pointer.
 func (p *Parser) parseFunctionDeclaration(node *ts.Node) *ast.FunctionDeclaration {
+	annotationsNode := node.ChildByFieldName("annotations")
+
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
 		p.ctx.Errorf(
@@ -234,12 +236,18 @@ func (p *Parser) parseFunctionDeclaration(node *ts.Node) *ast.FunctionDeclaratio
 		}
 	}
 
+	var annotations []*ast.Annotation
+	if annotationsNode != nil {
+		annotations = p.parseAnnotations(annotationsNode)
+	}
+
 	return &ast.FunctionDeclaration{
-		Name:       nameNode.Utf8Text(p.ctx.Src.Bytes()),
-		Parameters: params,
-		ReturnType: returnType,
-		Body:       bodyBlock,
-		Span_:      diag.SpanFromNode(node, p.ctx.Src),
+		Name:        nameNode.Utf8Text(p.ctx.Src.Bytes()),
+		Parameters:  params,
+		ReturnType:  returnType,
+		Body:        bodyBlock,
+		Annotations: annotations,
+		Span_:       diag.SpanFromNode(node, p.ctx.Src),
 	}
 }
 
@@ -272,7 +280,7 @@ func (p *Parser) parseTypeDeclaration(node *ts.Node) *ast.TypeDeclaration {
 		return nil
 	}
 
-	// find the operator: the anonymous child that is "=" or "::"
+	// find the operator: the anonymous child that is "<-" or "<="
 	// (the other anonymous children are the "type" keyword and ";")
 	alias := false
 	for i := uint(0); i < node.ChildCount(); i++ {
@@ -294,4 +302,68 @@ func (p *Parser) parseTypeDeclaration(node *ts.Node) *ast.TypeDeclaration {
 		Alias: alias,
 		Span_: diag.SpanFromNode(node, p.ctx.Src),
 	}
+}
+
+// parseAnnotations extracts every "annotation" child of a
+// annotations_list node.
+func (p *Parser) parseAnnotations(node *ts.Node) []*ast.Annotation {
+	var out []*ast.Annotation
+	for i := uint(0); i < node.NamedChildCount(); i++ {
+		annotationNode := node.NamedChild(i)
+		if annotationNode == nil {
+			continue
+		}
+
+		ann := p.parseAnnotation(annotationNode)
+		if ann != nil {
+			out = append(out, ann)
+		}
+	}
+
+	return out
+}
+
+// parseAnnotation parses an "annotation" tree-sitter node.
+func (p *Parser) parseAnnotation(node *ts.Node) *ast.Annotation {
+	nameNode := node.ChildByFieldName("name")
+	if nameNode == nil {
+		p.ctx.Errorf(diag.KindSyntax, node, "annotation without name")
+		return nil
+	}
+
+	ann := &ast.Annotation{
+		Name:  nameNode.Utf8Text(p.ctx.Src.Bytes()),
+		Args:  map[string]string{},
+		Span_: diag.SpanFromNode(node, p.ctx.Src),
+	}
+
+	argumentListNode := node.ChildByFieldName("argument_list")
+	if argumentListNode == nil {
+		return ann
+	}
+
+	for i := uint(0); i < argumentListNode.NamedChildCount(); i++ {
+		child := argumentListNode.NamedChild(i)
+		if child == nil {
+			continue
+		}
+
+		keyNode := child.ChildByFieldName("name")
+		valNode := child.ChildByFieldName("value")
+		if keyNode == nil || valNode == nil {
+			p.ctx.Errorf(diag.KindSyntax, child, "malformed annotation argument")
+			continue
+		}
+
+		key := keyNode.Utf8Text(p.ctx.Src.Bytes())
+		val := unquote(valNode.Utf8Text(p.ctx.Src.Bytes()))
+		if _, dup := ann.Args[key]; dup {
+			p.ctx.Errorf(diag.KindSyntax, child, "duplicate argument %q in @%s", key, ann.Name)
+			continue
+		}
+
+		ann.Args[key] = val
+	}
+
+	return ann
 }

@@ -1,21 +1,11 @@
-type A <= int;
-
-fn sqrt(n f64) -> f64 {
-    var x <- (n + 1.0) / 2.0;
-    x <- (x + n/x) / 2.0;
-    x <- (x + n/x) / 2.0;
-    x <- (x + n/x) / 2.0;
-    x <- (x + n/x) / 2.0;
-    x <- (x + n/x) / 2.0;
-    x <- (x + n/x) / 2.0;
-    x <- (x + n/x) / 2.0;
-    x <- (x + n/x) / 2.0;
-    x <- (x + n/x) / 2.0;
-    x <- (x + n/x) / 2.0;
-
-    return x;
+@inline @noinline
+fn plus_one(n int) -> int {
+    return n+1;
 }
 
-fn main() -> int {
-    return int(sqrt(4.0));
-}
+@builtin
+fn builtin_function() -> int ---
+
+@extern(file = "file.c", name = "normal_c_function")
+fn my_c_function() -> int ---
+

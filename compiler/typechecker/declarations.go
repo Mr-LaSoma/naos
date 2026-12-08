@@ -68,11 +68,19 @@ func (c *Checker) declareType(td *ast.TypeDeclaration) {
 // requiresBody reports whether a function must have a body.
 //
 // Today every function must have one: the bodyless form
-// ("fn f() -> void ---") is reserved for @builtin, which is not
-// implemented yet. When it arrives, this is the only place to change
-// (e.g. `return fd.Body == nil && !fd.Builtin`).
+// ("fn f() -> void ---") is reserved for @extern(...)
 func requiresBody(fd *ast.FunctionDeclaration) bool {
-	return fd.Body == nil
+	if fd.Body != nil {
+		return false
+	}
+	// bodyless is fine for @builtin and @extern
+	for _, ann := range fd.Annotations {
+		switch ann.Name {
+		case "extern":
+			return false
+		}
+	}
+	return true
 }
 
 // collectFunctions declares every function of the file with its
@@ -119,6 +127,8 @@ func (c *Checker) buildSignature(fd *ast.FunctionDeclaration) *Signature {
 // declared anyway: calls to it are still checked against its signature,
 // so the missing body is the only error reported.
 func (c *Checker) declareFunction(fd *ast.FunctionDeclaration) {
+	c.checkAnnotations(fd)
+
 	if requiresBody(fd) {
 		c.errorf(fd.Span(),
 			"function %q has no body (bodyless functions are reserved for builtins)",

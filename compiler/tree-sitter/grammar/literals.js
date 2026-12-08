@@ -175,6 +175,16 @@ export const RULE_LITERALS = {
 
     identifier: $ => token(REGEXP_IDENTIFIER),
 
+    // for now they are used only by notations so now they are not valid literals
+    string_literal: $ => token(seq(
+        '"',
+        repeat(choice(
+            /[^"\\\n]/,
+            /\\./,
+        )),
+        '"',
+    )),
+
     _literal: $ => choice(
         $.integer_literal, $.float_literal,
         $.identifier, $.bool_literal

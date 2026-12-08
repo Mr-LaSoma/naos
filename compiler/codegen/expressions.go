@@ -127,7 +127,7 @@ func (g *Gen) genCall(e *ast.FunctionCallExpression, info *typechecker.Info) val
 		return constant.NewUndef(types.Void)
 	}
 
-	fn := g.findFunc(e.Name)
+	fn := g.funcByName[e.Name]
 	if fn == nil {
 		g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "function %q not found", e.Name)
 		return constant.NewUndef(types.Void)

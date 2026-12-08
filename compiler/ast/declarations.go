@@ -2,6 +2,7 @@ package ast
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/Mr-LaSoma/naos-scuola/diag"
@@ -98,11 +99,12 @@ func (p *FunctionParameter) String() string {
 // NOTE: function can or can not have a body for the @builtin
 // instruction that will be implemented later
 type FunctionDeclaration struct {
-	Name       string
-	Parameters []*FunctionParameter
-	ReturnType Type
-	Body       *BodyBlock
-	Span_      diag.Span
+	Name        string
+	Parameters  []*FunctionParameter
+	ReturnType  Type
+	Body        *BodyBlock
+	Annotations []*Annotation
+	Span_       diag.Span
 }
 
 // implementations
@@ -110,6 +112,12 @@ type FunctionDeclaration struct {
 func (d *FunctionDeclaration) Span() diag.Span { return d.Span_ }
 func (d *FunctionDeclaration) Declaration()    {}
 func (d *FunctionDeclaration) String() string {
+	var sbA strings.Builder
+	for _, ann := range d.Annotations {
+		sbA.WriteString(ann.String())
+		sbA.WriteString("\n")
+	}
+
 	var sb strings.Builder
 	for i, p := range d.Parameters {
 		if i != 0 {
@@ -124,8 +132,34 @@ func (d *FunctionDeclaration) String() string {
 	}
 
 	return fmt.Sprintf(
-		"fn %s(%s) -> %s %s",
-		d.Name, sb.String(),
+		"%sfn %s(%s) -> %s %s",
+		sbA.String(), d.Name, sb.String(),
 		d.ReturnType.String(), bodyStr,
 	)
+}
+
+// Annotation is a metadata annotation applied to a function,
+// written with "@" before it (e.g. "@inline", "@extern(file = \"f.c\")").
+type Annotation struct {
+	Name  string
+	Args  map[string]string
+	Span_ diag.Span
+}
+
+func (a *Annotation) Span() diag.Span { return a.Span_ }
+
+func (a *Annotation) String() string {
+	if len(a.Args) == 0 {
+		return "@" + a.Name
+	}
+	keys := make([]string, 0, len(a.Args))
+	for k := range a.Args {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, k := range keys {
+		parts = append(parts, fmt.Sprintf("%s = %q", k, a.Args[k]))
+	}
+	return "@" + a.Name + "(" + strings.Join(parts, ", ") + ")"
 }

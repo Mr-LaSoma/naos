@@ -41,6 +41,7 @@ export const RULE_DECLARATIONS = {
     // +---------------+
 
     function_declaration: $ => seq(
+        optional(field("annotations", $.annotations_list)),
         KEYWORDS.fn,
         field("name", $.identifier),
         field("parameters", $.function_declaration_param_list),
@@ -89,6 +90,38 @@ export const RULE_DECLARATIONS = {
         ),
         ';',
     ),
+
+    // +-------------+
+    // | Annotations |
+    // +-------------+
+    
+    annotations_list: $ => repeat1($.annotation),
+
+    annotation: $ => seq(
+        '@',
+        field("name", $.identifier),
+        optional(field("argument_list", $.annotation_argument_list)),
+    ),
+
+    annotation_argument_list: $ => seq(
+        '(',
+        optional(separatedBy(
+            field("argument", $.annotation_argument),
+            ',',
+            true,
+        )),
+        ')',
+    ),
+
+    annotation_argument: $ => seq(
+        field("name", $.identifier),
+        '=',
+        field("value", $.string_literal),
+    ),
+
+    // +--------------+
+    // | Declarations |
+    // +--------------+
 
     _top_level_declaration: $ => choice(
         $.var_declaration, $.const_declaration,
