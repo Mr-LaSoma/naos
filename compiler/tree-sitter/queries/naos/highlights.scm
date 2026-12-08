@@ -76,6 +76,22 @@
   type: (identifier) @type)
 
 ;; ------------------------------------------------------------
+;; Annotations (@inline, @extern, ...)
+;; ------------------------------------------------------------
+(annotation
+  "@" @attribute
+  name: (identifier) @attribute)
+
+(annotation_argument
+  name: (identifier) @variable.parameter)
+
+(annotation_argument
+  "=" @operator)
+
+(annotation_argument
+  value: (string_literal) @string)
+
+;; ------------------------------------------------------------
 ;; User-defined types in signatures and declarations
 ;; ------------------------------------------------------------
 (function_declaration
