@@ -1,3 +1,0 @@
-fn fibonacci(n1: int) ->  int {
-    test();
-}

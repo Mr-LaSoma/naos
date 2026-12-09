@@ -8,8 +8,9 @@ import (
 // Type is a semantic type (what the typechecker reasons about), as opposed
 // to ast.Type, which is just the syntax the user wrote.
 //
-// To add a new kind of type (pointer, array, struct...) create a new struct
-// implementing Type and extend Identical.
+// To add a new kind of type (array, struct, ...) create a new struct
+// implementing Type and extend Identical, UnderlyingBasic, and (if it
+// interacts with conversions) Convertible.
 type Type interface {
 	String() string
 }
@@ -108,11 +109,11 @@ type Pointer struct {
 
 func (p *Pointer) String() string { return "*" + p.Inner.String() }
 
-// NamedType is a user-defined type created with "type B :: T" (new type).
+// NamedType is a user-defined type created with "type B <= T" (new type).
 // It is a distinct type from its base T: a value of type B is not
 // interchangeable with a value of type T without an explicit conversion.
 //
-// NOTE: an alias ("type A = T") does NOT create a NamedType: the symbol
+// NOTE: an alias ("type A <- T") does NOT create a NamedType: the symbol
 // of A points directly to the resolved type of T, so A and T are the
 // same type.
 type NamedType struct {
@@ -184,15 +185,18 @@ func Assignable(got, want Type) bool {
 // Convertible reports whether a value of type from can be explicitly
 // converted to type to with the "T(x)" syntax.
 //
-// A conversion is allowed when one of the two types is a NamedType and
-// the other is its base type (or both are NamedTypes with the same base):
+// The conversion rules are:
+//   - numeric <-> numeric  (e.g. i32 -> i64, f64 -> i32)
+//   - bool    -> numeric   (true becomes 1, false becomes 0)
+//   - numeric -> bool      (0 becomes false, nonzero becomes true)
+//   - bool    -> bool      (identity)
+//   - void is never convertible
+//   - Invalid propagates (any error was already reported, so we
+//     return true to suppress follow-up errors)
 //
-//	type B :: i32
-//	B(5)    // i32 -> B   ok
-//	i32(b) // B   -> i32 ok
-//
-// Conversions between two plain basic types (e.g. i32 -> i64) are NOT
-// allowed: only new types can be converted to/from their base.
+// Conversions involving pointers, function types, or structs are not
+// supported yet. When they are added, extend this function and
+// codegen.convertValue together.
 func Convertible(from, to Type) bool {
 	if from == Invalid || to == Invalid {
 		return true

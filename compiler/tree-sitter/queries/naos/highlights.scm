@@ -14,7 +14,7 @@
 ["var" "const"] @keyword.storage
 
 ;; ------------------------------------------------------------
-;; Builtin types (i8..i128, u8..u128, f16/f32/f64, bool, void)
+;; Builtin types
 ;; ------------------------------------------------------------
 (builtin_type) @type.builtin
 
@@ -32,7 +32,7 @@
   "&" "|" "^" "&&" "||"
   ;; unary
   "!" "~"
-  ;; declaration operators
+  ;; declaration / assignment operators
   "<-" "->"
 ] @operator
 
@@ -51,8 +51,7 @@
 (bool_literal)    @boolean
 
 ;; ------------------------------------------------------------
-;; Identifiers
-;; (generic default; more specific captures below override it)
+;; Identifiers (generic default)
 ;; ------------------------------------------------------------
 (identifier) @variable
 
@@ -68,12 +67,15 @@
 (function_call_statement
   name: (identifier) @function.call)
 
-;; function parameters: name and type
 (function_declaration_param
   name: (identifier) @variable.parameter)
 
 (function_declaration_param
   type: (identifier) @type)
+
+;; return type in a function declaration
+(function_declaration
+  return_type: (identifier) @type)
 
 ;; ------------------------------------------------------------
 ;; Annotations (@inline, @extern, ...)
@@ -94,9 +96,6 @@
 ;; ------------------------------------------------------------
 ;; User-defined types in signatures and declarations
 ;; ------------------------------------------------------------
-(function_declaration
-  type: (identifier) @type)
-
 (var_declaration
   type: (identifier) @type)
 
@@ -108,3 +107,14 @@
 
 (type_declaration
   type: (identifier) @type)
+
+;; pointer inner type
+(pointer_type
+  inner: (identifier) @type)
+
+;; function type: parameters and return type
+(function_type_parameter_list
+  (identifier) @type)
+
+(function_type
+  return_type: (identifier) @type)

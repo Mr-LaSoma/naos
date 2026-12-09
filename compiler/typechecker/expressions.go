@@ -174,12 +174,15 @@ func (c *Checker) inferCall(e *ast.FunctionCallExpression) Type {
 
 	switch sym.Kind {
 	case SymFunc:
-		return c.inferFunctionCall(e, sym)
+		sig := sym.Type.(*Signature)
+		return c.checkCall(e, sym, sig, "function \""+e.Name+"\"")
+
 	case SymType:
 		return c.inferConversion(e, sym)
+
 	case SymVar, SymConst, SymParam:
 		if sig, ok := sym.Type.(*Signature); ok {
-			return c.inferIndirectCall(e, sym, sig)
+			return c.checkCall(e, sym, sig, "call to \""+e.Name+"\"")
 		}
 		c.errorf(e.Span(), "%q is a %s of type %s, not a function", e.Name, sym.Kind, sym.Type)
 		c.notef(sym.Span, "%q declared here", e.Name)
@@ -187,6 +190,7 @@ func (c *Checker) inferCall(e *ast.FunctionCallExpression) Type {
 			c.inferValue(arg, nil)
 		}
 		return Invalid
+
 	default:
 		c.errorf(e.Span(), "%q is a %s, not a function", e.Name, sym.Kind)
 		c.notef(sym.Span, "%q declared here", e.Name)
@@ -197,15 +201,24 @@ func (c *Checker) inferCall(e *ast.FunctionCallExpression) Type {
 	}
 }
 
-// inferFunctionCall checks a call against the signature of the function
-// and returns its result type (possibly void).
-func (c *Checker) inferFunctionCall(e *ast.FunctionCallExpression, sym *Symbol) Type {
-	sig := sym.Type.(*Signature)
-
+// checkCall is the shared implementation of direct and indirect calls.
+// It checks argument count and assignability, records the symbol in
+// uses, and returns the result type.
+//
+// what describes the callee in error messages, e.g. `function "f"` for
+// a direct call or `call to "fp"` for an indirect one.
+func (c *Checker) checkCall(
+	e *ast.FunctionCallExpression,
+	sym *Symbol,
+	sig *Signature,
+	what string,
+) Type {
 	if len(e.Arguments) != len(sig.Params) {
-		c.errorf(e.Span(), "function %q expects %d argument(s), got %d",
-			e.Name, len(sig.Params), len(e.Arguments))
-		c.notef(sym.Span, "function %q declared here", e.Name)
+		c.errorf(e.Span(), "%s expects %d argument(s), got %d",
+			what, len(sig.Params), len(e.Arguments))
+		if sym.Decl != nil {
+			c.notef(sym.Span, "%q declared here", e.Name)
+		}
 	}
 
 	for i, arg := range e.Arguments {
@@ -357,53 +370,54 @@ func isNumericType(t Type) bool {
 
 // inferUnary typechecks a unary expression.
 //
-//	-x : x must be signed integer or float  (Rust-style: no - on unsigned)
-//	+x : x must be numeric                  (no-op at runtime)
-//	~x : x must be integer (signed/unsigned)
+//	-x : x must be signed integer or float (Rust-style: no - on unsigned)
+//	+x : x must be numeric (no-op at runtime, unsigned is fine)
+//	~x : x must be integer (signed or unsigned)
 //	!x : x must be bool
 func (c *Checker) inferUnary(e *ast.UnaryExpression, hint Type) Type {
 	switch e.Operator {
 	case "-":
-		return c.inferUnaryMinus(e, hint)
+		return c.inferNeg(e, hint)
+
 	case "+":
-		return c.inferUnaryNumeric(e, e.Operator, hint)
+		return c.inferNum(e, e.Operator, hint, false)
+
 	case "~":
 		t := c.inferValue(e.Operand, hint)
 		if t == Invalid {
 			return Invalid
 		}
-
 		base := UnderlyingBasic(t)
 		if base == nil || !base.IsInteger() {
 			c.errorf(e.Span(), "operator %q requires an integer operand, got %s", e.Operator, t)
 			return Invalid
 		}
 		return t
+
 	case "!":
 		t := c.inferValue(e.Operand, Bool)
 		if t == Invalid {
 			return Invalid
 		}
-
 		if UnderlyingBasic(t) != Bool {
 			c.errorf(e.Span(), "operator %q requires a bool operand, got %s", e.Operator, t)
 			return Invalid
 		}
 		return Bool
 	}
+
 	c.internalf(e.Span(), "unknown unary operator %q", e.Operator)
 	return Invalid
 }
 
-// inferUnaryMinus handles "-x". Besides the numeric check, it has a
-// special case for the smallest representable literal: with
-// `var x: i32 = -2147483648`, `2147483648` alone doesn't fit in i32,
-// but the negated value does, so we must not report an "does not fit"
-// error on the operand.
-func (c *Checker) inferUnaryMinus(e *ast.UnaryExpression, hint Type) Type {
+// inferNeg handles "-x". Besides the numeric check, it has a special
+// case for the smallest representable literal: with `var x: i32 = -2147483648`,
+// the positive value `2147483648` alone doesn't fit in i32, but the
+// negated value does, so we must not report a "does not fit" error on
+// the operand.
+func (c *Checker) inferNeg(e *ast.UnaryExpression, hint Type) Type {
 	if lit, ok := e.Operand.(*ast.IntegerExpression); ok {
 		base := UnderlyingBasic(hint)
-
 		if base != nil && base.Kind == KindInt {
 			if v, ok := new(big.Int).SetString("-"+lit.Value, 10); ok {
 				min, max := base.IntRange()
@@ -420,25 +434,15 @@ func (c *Checker) inferUnaryMinus(e *ast.UnaryExpression, hint Type) Type {
 		}
 	}
 
-	t := c.inferValue(e.Operand, hint)
-	if t == Invalid {
-		return Invalid
-	}
-
-	base := UnderlyingBasic(t)
-	if base == nil || !base.IsNumeric() {
-		c.errorf(e.Span(), "operator %q requires a numeric operand, got %s", e.Operator, t)
-		return Invalid
-	}
-	if base.Kind == KindUint {
-		c.errorf(e.Span(), "operator %q cannot be applied to unsigned type %s", e.Operator, t)
-		return Invalid
-	}
-	return t
+	return c.inferNum(e, "-", hint, true)
 }
 
-// inferUnaryNumeric handles all the unary operators (e.g "+") that needs a numeric type
-func (c *Checker) inferUnaryNumeric(e *ast.UnaryExpression, op string, hint Type) Type {
+// inferNum checks that the operand of a numeric unary operator is
+// numeric, and optionally that it is not unsigned.
+//
+// rejectUnsigned is true for "-" (unary minus on unsigned is a bug)
+// and false for "+" (which is a no-op and accepts any numeric).
+func (c *Checker) inferNum(e *ast.UnaryExpression, op string, hint Type, rejectUnsigned bool) Type {
 	t := c.inferValue(e.Operand, hint)
 	if t == Invalid {
 		return Invalid
@@ -449,26 +453,9 @@ func (c *Checker) inferUnaryNumeric(e *ast.UnaryExpression, op string, hint Type
 		c.errorf(e.Span(), "operator %q requires a numeric operand, got %s", op, t)
 		return Invalid
 	}
+	if rejectUnsigned && base.Kind == KindUint {
+		c.errorf(e.Span(), "operator %q cannot be applied to unsigned type %s", op, t)
+		return Invalid
+	}
 	return t
-}
-
-// inferIndirectCall checks a call through a function-typed value
-// ("var f fn() -> int = ...; f();").
-func (c *Checker) inferIndirectCall(e *ast.FunctionCallExpression, sym *Symbol, sig *Signature) Type {
-	if len(e.Arguments) != len(sig.Params) {
-		c.errorf(e.Span(), "call expects %d argument(s), got %d",
-			len(sig.Params), len(e.Arguments))
-		c.notef(sym.Span, "%q declared here", e.Name)
-	}
-
-	for i, arg := range e.Arguments {
-		if i < len(sig.Params) {
-			c.checkAssignable(arg, sig.Params[i])
-		} else {
-			c.inferValue(arg, nil)
-		}
-	}
-
-	c.info.uses[e] = sym
-	return sig.Result
 }

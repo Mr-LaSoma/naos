@@ -4,89 +4,61 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-
-	"github.com/Mr-LaSoma/naos-scuola/diag"
 )
 
-// ZeroValueExpression is used when variables or constant are declared
-// without a value, this node matches every type and returns the zero
-// value defined into the codegen / typechecker.
-type ZeroValueExpression struct {
-	Span_ diag.Span
-}
+// ZeroValueExpression is used when variables or constants are declared
+// without a value. It matches every type and yields the zero value.
+type ZeroValueExpression struct{ Meta }
 
-// implementations
+func (e *ZeroValueExpression) Expression()    {}
+func (e *ZeroValueExpression) String() string { return "@zero" }
 
-func (e *ZeroValueExpression) Span() diag.Span { return e.Span_ }
-func (e *ZeroValueExpression) Expression()     {}
-func (e *ZeroValueExpression) String() string  { return "@zero" }
-
-// IntegerExpression is used on any type of integer expression
+// IntegerExpression is any integer literal.
 type IntegerExpression struct {
+	Meta
 	Value string
-	Span_ diag.Span
 }
 
-// implementations
+func (e *IntegerExpression) Expression()    {}
+func (e *IntegerExpression) String() string { return e.Value }
 
-func (e *IntegerExpression) Span() diag.Span { return e.Span_ }
-func (e *IntegerExpression) Expression()     {}
-func (e *IntegerExpression) String() string  { return e.Value }
-
-// FloatExpression is like the IntegerExpression node
-// but for floating point literals
+// FloatExpression is any floating point literal.
 type FloatExpression struct {
+	Meta
 	Value string
-	Span_ diag.Span
 }
 
-// implementations
+func (e *FloatExpression) Expression()    {}
+func (e *FloatExpression) String() string { return e.Value }
 
-func (e *FloatExpression) Span() diag.Span { return e.Span_ }
-func (e *FloatExpression) Expression()     {}
-func (e *FloatExpression) String() string  { return e.Value }
-
-// BoolExpression is used on "true" and "false" literals
-//
-// NOTE: in llvm there are no booleans just i1 so this should
-// be converted correctly
+// BoolExpression is "true" or "false".
 type BoolExpression struct {
+	Meta
 	Value bool
-	Span_ diag.Span
 }
 
-func (e *BoolExpression) Span() diag.Span { return e.Span_ }
-func (e *BoolExpression) Expression()     {}
-func (e *BoolExpression) String() string  { return strconv.FormatBool(e.Value) }
+func (e *BoolExpression) Expression()    {}
+func (e *BoolExpression) String() string { return strconv.FormatBool(e.Value) }
 
-// WordExpression is used when a identifier (variable or constant)
-// is found inside an expression
+// WordExpression is an identifier used as a value.
 type WordExpression struct {
-	Name  string
-	Span_ diag.Span
+	Meta
+	Name string
 }
 
-// implementations
+func (e *WordExpression) Expression()    {}
+func (e *WordExpression) String() string { return e.Name }
 
-func (e *WordExpression) Span() diag.Span { return e.Span_ }
-func (e *WordExpression) Expression()     {}
-func (e *WordExpression) String() string  { return e.Name }
-
-// FunctionCallExpression is the AST node that represents a
-// call for a specific function, this node should implement
-// both expression and statement interfaces so it can be used
-// as a value and as a raw function call inside a body
+// FunctionCallExpression is a call. It implements both Expression and
+// Statement, so it can be used as a value and as a raw call in a body.
 type FunctionCallExpression struct {
+	Meta
 	Name      string
 	Arguments []Expression
-	Span_     diag.Span
 }
 
-// implementations
-
-func (e *FunctionCallExpression) Span() diag.Span { return e.Span_ }
-func (e *FunctionCallExpression) Expression()     {}
-func (e *FunctionCallExpression) Statement()      {} // implements statement aswell to be used inside a body
+func (e *FunctionCallExpression) Expression() {}
+func (e *FunctionCallExpression) Statement()  {}
 func (e *FunctionCallExpression) String() string {
 	var sb strings.Builder
 	for i, exp := range e.Arguments {
@@ -95,39 +67,30 @@ func (e *FunctionCallExpression) String() string {
 		}
 		sb.WriteString(exp.String())
 	}
-
 	return fmt.Sprintf("%s(%s)", e.Name, sb.String())
 }
 
-// BinaryExpression is the AST node for a binary operation
-// (e.g. "a + b", "x < y", "p && q").
+// BinaryExpression is a binary operation (e.g. "a + b", "x < y").
 type BinaryExpression struct {
+	Meta
 	Operator string
 	Left     Expression
 	Right    Expression
-	Span_    diag.Span
 }
 
-// implementations
-
-func (e *BinaryExpression) Span() diag.Span { return e.Span_ }
-func (e *BinaryExpression) Expression()     {}
+func (e *BinaryExpression) Expression() {}
 func (e *BinaryExpression) String() string {
 	return fmt.Sprintf("%v %s %v", e.Left, e.Operator, e.Right)
 }
 
-// UnaryExpression is the AST node for a prefix unary operation
-// (e.g. "-x", "!b", "~n").
+// UnaryExpression is a prefix unary operation (e.g. "-x", "!b", "~n").
 type UnaryExpression struct {
+	Meta
 	Operator string
 	Operand  Expression
-	Span_    diag.Span
 }
 
-// implementations
-
-func (e *UnaryExpression) Span() diag.Span { return e.Span_ }
-func (e *UnaryExpression) Expression()     {}
+func (e *UnaryExpression) Expression() {}
 func (e *UnaryExpression) String() string {
 	return fmt.Sprintf("(%s%v)", e.Operator, e.Operand)
 }

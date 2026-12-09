@@ -26,9 +26,9 @@ func (c *Checker) collectTypes(f *ast.File) {
 // declareType resolves the base type of a type declaration and binds the
 // name in the global scope.
 //
-//   - alias  ("type A = T"):  the symbol points directly to the resolved
+//   - alias  ("type A <- T"):  the symbol points directly to the resolved
 //     type of T, so A and T are the same type.
-//   - new type ("type B :: T"): the symbol points to a NamedType wrapping
+//   - new type ("type B <= T"): the symbol points to a NamedType wrapping
 //     the resolved type of T, so B is a distinct type.
 func (c *Checker) declareType(td *ast.TypeDeclaration) {
 	base := c.resolveType(td.Type)
@@ -67,16 +67,20 @@ func (c *Checker) declareType(td *ast.TypeDeclaration) {
 
 // requiresBody reports whether a function must have a body.
 //
-// Today every function must have one: the bodyless form
-// ("fn f() -> void ---") is reserved for @extern(...)
+// A function is allowed to be bodyless ("fn f() -> void ---") only when
+// at least one of its annotations either forbids a body (@extern) or
+// explicitly allows bodyless-ness (@builtin). Any other bodyless
+// function is an error.
 func requiresBody(fd *ast.FunctionDeclaration) bool {
 	if fd.Body != nil {
 		return false
 	}
-	// bodyless is fine for @builtin and @extern
 	for _, ann := range fd.Annotations {
-		switch ann.Name {
-		case "extern":
+		spec, ok := knownAnnotations[ann.Name]
+		if !ok {
+			continue
+		}
+		if spec.ForbidsBody || spec.AllowsBodyless {
 			return false
 		}
 	}
@@ -123,15 +127,15 @@ func (c *Checker) buildSignature(fd *ast.FunctionDeclaration) *Signature {
 
 // declareFunction binds a function in the global scope.
 //
-// A function without a body is an error (see requiresBody), but it is
-// declared anyway: calls to it are still checked against its signature,
-// so the missing body is the only error reported.
+// A function without a body is an error unless an annotation explicitly
+// allows it (see requiresBody); it is declared anyway, so calls to it
+// are still checked against its signature.
 func (c *Checker) declareFunction(fd *ast.FunctionDeclaration) {
 	c.checkAnnotations(fd)
 
 	if requiresBody(fd) {
 		c.errorf(fd.Span(),
-			"function %q has no body (bodyless functions are reserved for builtins)",
+			"function %q has no body (bodyless functions are reserved for @extern / @builtin)",
 			fd.Name,
 		)
 	}
@@ -175,7 +179,7 @@ func (c *Checker) checkGlobals(f *ast.File) {
 // local (the grammar rule is the same: _generic_variable_declaration).
 //
 // The value is checked BEFORE the name is declared, so in
-// `var x := x + 1` the right-hand x is the previous one (shadowing).
+// `var x <- x + 1` the right-hand x is the previous one (shadowing).
 func (c *Checker) checkVariable(
 	node ast.Node, name string, astType ast.Type,
 	value ast.Expression, kind SymbolKind, strict bool,

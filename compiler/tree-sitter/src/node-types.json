@@ -3,7 +3,7 @@
     "type": "annotation",
     "named": true,
     "fields": {
-      "argument_list": {
+      "arguments": {
         "multiple": false,
         "required": false,
         "types": [
@@ -569,7 +569,7 @@
           }
         ]
       },
-      "type": {
+      "return_type": {
         "multiple": false,
         "required": true,
         "types": [
@@ -661,9 +661,19 @@
     "type": "function_type",
     "named": true,
     "fields": {
-      "parameter": {
-        "multiple": true,
-        "required": false,
+      "parameters": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "function_type_parameter_list",
+            "named": true
+          }
+        ]
+      },
+      "return_type": {
+        "multiple": false,
+        "required": true,
         "types": [
           {
             "type": "builtin_type",
@@ -682,10 +692,16 @@
             "named": true
           }
         ]
-      },
-      "result": {
-        "multiple": false,
-        "required": true,
+      }
+    }
+  },
+  {
+    "type": "function_type_parameter_list",
+    "named": true,
+    "fields": {
+      "parameter": {
+        "multiple": true,
+        "required": false,
         "types": [
           {
             "type": "builtin_type",
@@ -755,7 +771,7 @@
     "type": "pointer_type",
     "named": true,
     "fields": {
-      "type": {
+      "inner": {
         "multiple": false,
         "required": true,
         "types": [
@@ -862,6 +878,20 @@
           {
             "type": "identifier",
             "named": true
+          }
+        ]
+      },
+      "op": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<-",
+            "named": false
+          },
+          {
+            "type": "<=",
+            "named": false
           }
         ]
       },

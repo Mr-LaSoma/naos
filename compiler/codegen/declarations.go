@@ -8,21 +8,20 @@ import (
 	"github.com/llir/llvm/ir/constant"
 	"github.com/llir/llvm/ir/enum"
 	"github.com/llir/llvm/ir/types"
-	"github.com/llir/llvm/ir/value"
 )
 
-// parseTopLevelDeclaration is the dispatcher of the llvm ir generator methods for the
-// declarations found inside the ast.File Declarations member.
+// parseTopLevelDeclaration is the dispatcher of the codegen methods for
+// the declarations found inside the ast.File.
 //
-// NOTE: if a non top level declaration is passed inside the method
-// this will return false and add an error to the context.
+// NOTE: if a non top level declaration is passed in, this method
+// returns false and adds an error to the context.
 func (g *Gen) parseTopLevelDeclaration(decl ast.Declaration, info *typechecker.Info) bool {
 	switch decl := decl.(type) {
 	case *ast.VarDeclaration:
-		return g.parseVariableDeclaration(decl, info)
+		return g.parseVarOrConst(decl, decl.Name, decl.Value, info)
 
 	case *ast.ConstDeclaration:
-		return g.parseConstDeclaration(decl, info)
+		return g.parseVarOrConst(decl, decl.Name, decl.Value, info)
 
 	case *ast.FunctionDeclaration:
 		return g.generateFunctionBody(decl, info)
@@ -39,6 +38,21 @@ func (g *Gen) parseTopLevelDeclaration(decl ast.Declaration, info *typechecker.I
 	return false
 }
 
+// parseVarOrConst handles a top-level var or const: it looks up its
+// symbol, defines the global, and binds the global in the storage map.
+func (g *Gen) parseVarOrConst(node ast.Node, name string, value ast.Expression, info *typechecker.Info) bool {
+	sym := info.SymbolOf(node)
+	if sym == nil {
+		g.ctx.ErrorfAt(diag.KindInternal, node.Span(), "no symbol for %q", name)
+		return false
+	}
+	g.defineGlobal(sym, value, info)
+	return true
+}
+
+// declareFunction creates the LLVM function declaration (signature only)
+// and binds it in the storage map, so that calls from any body — even a
+// body defined before this one in source order — find the function.
 func (g *Gen) declareFunction(fd *ast.FunctionDeclaration, info *typechecker.Info) {
 	sym := info.SymbolOf(fd)
 	if sym == nil {
@@ -57,7 +71,7 @@ func (g *Gen) declareFunction(fd *ast.FunctionDeclaration, info *typechecker.Inf
 	}
 
 	irFunc := g.module.NewFunc(externalName(fd), g.llvmType(sig.Result), params...)
-	g.funcByName[fd.Name] = irFunc
+	g.storage[sym] = irFunc
 
 	if typechecker.HasAnnotation(fd, "inline") {
 		irFunc.FuncAttrs = append(irFunc.FuncAttrs, enum.FuncAttrInlineHint)
@@ -68,8 +82,7 @@ func (g *Gen) declareFunction(fd *ast.FunctionDeclaration, info *typechecker.Inf
 }
 
 // externalName is the LLVM symbol the function is declared with.
-// @extern(name = "x") overrides the source name (e.g. the Naos function
-// "my_c_function" can be linked against a C symbol "normal_c_function").
+// @extern(name = "x") overrides the source name.
 func externalName(fd *ast.FunctionDeclaration) string {
 	if ann := typechecker.FindAnnotation(fd, "extern"); ann != nil {
 		if v, ok := ann.Args["name"]; ok {
@@ -82,23 +95,28 @@ func externalName(fd *ast.FunctionDeclaration) string {
 // generateFunctionBody fills in the body of a function that was already
 // declared in the first pass.
 func (g *Gen) generateFunctionBody(fd *ast.FunctionDeclaration, info *typechecker.Info) bool {
-	fn := g.funcByName[fd.Name]
+	sym := info.SymbolOf(fd)
+	if sym == nil {
+		g.ctx.ErrorfAt(diag.KindInternal, fd.Span(), "no symbol for function %q", fd.Name)
+		return false
+	}
+
+	fn := g.funcOf(sym)
 	if fn == nil {
 		g.ctx.ErrorfAt(diag.KindInternal, fd.Span(), "function %q was not declared", fd.Name)
 		return false
 	}
 	if fn.Blocks != nil {
-		return true
+		return true // already generated
 	}
 
-	sym := info.SymbolOf(fd)
 	sig, ok := sym.Type.(*typechecker.Signature)
 	if !ok {
 		g.ctx.ErrorfAt(diag.KindInternal, fd.Span(), "function %q has no signature", fd.Name)
 		return false
 	}
 
-	// bodyless function (builtin / extern): declare only.
+	// bodyless function (@extern / @builtin): declare only.
 	if fd.Body == nil {
 		return true
 	}
@@ -106,15 +124,18 @@ func (g *Gen) generateFunctionBody(fd *ast.FunctionDeclaration, info *typechecke
 	g.cur = fn
 	defer func() { g.cur = nil }()
 
-	entry := fn.NewBlock("entry")
-	g.entry = entry
+	g.entry = fn.NewBlock("entry")
 
-	g.locals = map[ast.Node]value.Value{}
-	defer func() { g.locals = map[ast.Node]value.Value{} }()
+	// Bind parameters to alloca slots and register their symbols.
 	for i, p := range fd.Parameters {
-		ptr := entry.NewAlloca(g.llvmType(sig.Params[i]))
-		entry.NewStore(fn.Params[i], ptr)
-		g.locals[p] = ptr
+		psym := info.SymbolOf(p)
+		if psym == nil {
+			g.ctx.ErrorfAt(diag.KindInternal, p.Span(), "no symbol for parameter %q", p.Name)
+			continue
+		}
+		ptr := g.entry.NewAlloca(g.llvmType(sig.Params[i]))
+		g.entry.NewStore(fn.Params[i], ptr)
+		g.storage[psym] = ptr
 	}
 
 	for _, s := range fd.Body.Statements {
@@ -131,42 +152,24 @@ func (g *Gen) generateFunctionBody(fd *ast.FunctionDeclaration, info *typechecke
 	return true
 }
 
-func (g *Gen) parseVariableDeclaration(decl *ast.VarDeclaration, info *typechecker.Info) bool {
-	sym := info.SymbolOf(decl)
-	if sym == nil {
-		g.ctx.ErrorfAt(diag.KindInternal, decl.Span(), "no symbol for variable %q", decl.Name)
-		return false
-	}
-	g.defineGlobal(decl.Name, sym.Type, decl.Value, info)
-	return true
-}
-
-func (g *Gen) parseConstDeclaration(decl *ast.ConstDeclaration, info *typechecker.Info) bool {
-	sym := info.SymbolOf(decl)
-	if sym == nil {
-		g.ctx.ErrorfAt(diag.KindInternal, decl.Span(), "no symbol for constant %q", decl.Name)
-		return false
-	}
-	g.defineGlobal(decl.Name, sym.Type, decl.Value, info)
-	return true
-}
-
-// defineGlobal defines a top-level variable / constant. If the initializer
-// is a compile-time constant it is used directly; otherwise the global is
-// defined with a zeroinitializer and scheduled for runtime initialization
-// by the global constructor (see generateGlobalInit).
-func (g *Gen) defineGlobal(name string, typ typechecker.Type, initExpr ast.Expression, info *typechecker.Info) {
-	llvmTyp := g.llvmType(typ)
+// defineGlobal defines a top-level variable / constant and binds it in
+// the storage map. If the initializer is a compile-time constant it is
+// used directly; otherwise the global is defined with a zeroinitializer
+// and scheduled for runtime initialization by the global constructor.
+func (g *Gen) defineGlobal(sym *typechecker.Symbol, initExpr ast.Expression, info *typechecker.Info) {
+	llvmTyp := g.llvmType(sym.Type)
 
 	init := g.genConstExpr(initExpr, info)
 	if init == nil {
 		// not a compile-time constant: initialize it at runtime
-		gl := g.module.NewGlobalDef(name, constant.NewZeroInitializer(llvmTyp))
+		gl := g.module.NewGlobalDef(sym.Name, constant.NewZeroInitializer(llvmTyp))
+		g.storage[sym] = gl
 		g.globalInits = append(g.globalInits, globalInit{global: gl, value: initExpr})
 		return
 	}
 
-	g.module.NewGlobalDef(name, init)
+	gl := g.module.NewGlobalDef(sym.Name, init)
+	g.storage[sym] = gl
 }
 
 // generateGlobalInit emits a __naos_global_init function that stores the
@@ -184,11 +187,10 @@ func (g *Gen) generateGlobalInit(info *typechecker.Info) {
 		val := g.genExpr(gi.value, info)
 		entry.NewStore(val, gi.global)
 	}
-	entry.NewRet(nil) // "ret void"
+	entry.NewRet(nil)
 
 	// @llvm.global_ctors = [ { i32 0, ptr @__naos_global_init, i8* null } ]
-	// NOTE: the third field must be i8*, not void* (void pointers are invalid in LLVM).
-	ctorPtrType := ctor.Type() // pointer to the function
+	ctorPtrType := ctor.Type()
 	entryType := types.NewStruct(types.I32, ctorPtrType, types.I8Ptr)
 	ctorEntry := constant.NewStruct(entryType,
 		constant.NewInt(types.I32, 0),
@@ -197,5 +199,5 @@ func (g *Gen) generateGlobalInit(info *typechecker.Info) {
 	)
 	ctorsType := types.NewArray(1, entryType)
 	ctors := g.module.NewGlobalDef("llvm.global_ctors", constant.NewArray(ctorsType, ctorEntry))
-	ctors.Linkage = enum.LinkageAppending // required for intrinsic globals
+	ctors.Linkage = enum.LinkageAppending
 }

@@ -6,63 +6,18 @@ import (
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
-// parseGenericStatement is the dispatcher for any kind of statements parser methods.
-//
-// NOTE: if a non statement node is passed in, it returns a nil interface while adding
-// an error to the parser context
+// parseGenericStatement is the dispatcher for statements.
 func (p *Parser) parseGenericStatement(node *ts.Node) ast.Statement {
-	switch stringToKind(node.Kind()) {
-	case VarDeclaration:
-		s := p.parseVariableDeclaration(node)
-		if s == nil {
-			return nil
-		}
-		return s
-
-	case ConstDeclaration:
-		s := p.parseConstDeclaration(node)
-		if s == nil {
-			return nil
-		}
-		return s
-
-	case ReturnStatement:
-		s := p.parseReturnStatement(node)
-		if s == nil {
-			return nil
-		}
-		return s
-
-	case FunctionCallExpression:
-		s := p.parseFunctionCallExpression(node)
-		if s == nil {
-			return nil
-		}
-		return s
-
-	case AssignmentStatement:
-		s := p.parseAssignmentStatement(node)
-		if s == nil {
-			return nil
-		}
-		return s
-	}
-
-	p.ctx.Errorf(
-		diag.KindInternal, node,
-		"unexpected statement %q", node.Kind(),
-	)
-	return nil
+	return dispatch[ast.Statement](p, stmtParsers, node, "statement")
 }
 
-// parseBodyBlock parses every statements inside a body, this is put in
-// statements file because traditionally blocks are statements of themself (not in Naos tho)
+// parseBodyBlock parses a "block_statement".
 func (p *Parser) parseBodyBlock(node *ts.Node) *ast.BodyBlock {
 	statementsNode := node.ChildByFieldName("statements")
 	if statementsNode == nil {
 		return &ast.BodyBlock{
+			Meta:       ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
 			Statements: []ast.Statement{},
-			Span_:      diag.SpanFromNode(node, p.ctx.Src),
 		}
 	}
 
@@ -70,35 +25,25 @@ func (p *Parser) parseBodyBlock(node *ts.Node) *ast.BodyBlock {
 	for i := uint(0); i < statementsNode.ChildCount(); i++ {
 		stmtNode := statementsNode.Child(i)
 		if stmtNode == nil {
-			p.ctx.Errorf(
-				diag.KindInternal, node,
-				"unexpected nil statmente %d", i,
-			)
+			p.ctx.Errorf(diag.KindInternal, node, "unexpected nil statement %d", i)
 			return nil
 		}
-
 		stmt := p.parseGenericStatement(stmtNode)
 		if stmt == nil {
 			return nil
 		}
-
 		statements = append(statements, stmt)
 	}
 
 	return &ast.BodyBlock{
+		Meta:       ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
 		Statements: statements,
-		Span_:      diag.SpanFromNode(node, p.ctx.Src),
 	}
 }
 
-// parseReturnStatement parses a return statement ("return_statement")
-// using the parseGenericExpression method
-func (p *Parser) parseReturnStatement(node *ts.Node) *ast.ReturnStatement {
-	expressionNode := node.ChildByFieldName("expression")
+func (p *Parser) parseReturnStatement(node *ts.Node) ast.Node {
 	var expression ast.Expression
-	if expressionNode == nil {
-		expression = nil
-	} else {
+	if expressionNode := node.ChildByFieldName("expression"); expressionNode != nil {
 		expression = p.parseGenericExpression(expressionNode)
 		if expression == nil {
 			return nil
@@ -106,29 +51,21 @@ func (p *Parser) parseReturnStatement(node *ts.Node) *ast.ReturnStatement {
 	}
 
 	return &ast.ReturnStatement{
+		Meta:       ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
 		Expression: expression,
-		Span_:      diag.SpanFromNode(node, p.ctx.Src),
 	}
 }
 
-// parseAssignmentStatement parses an "x <- value;" node into the matching
-// AST node.
-func (p *Parser) parseAssignmentStatement(node *ts.Node) *ast.AssignmentStatement {
+func (p *Parser) parseAssignmentStatement(node *ts.Node) ast.Node {
 	targetNode := node.ChildByFieldName("target")
 	if targetNode == nil {
-		p.ctx.Errorf(
-			diag.KindInternal, node,
-			"%s", "assignment without a target",
-		)
+		p.ctx.Errorf(diag.KindInternal, node, "%s", "assignment without a target")
 		return nil
 	}
 
 	valueNode := node.ChildByFieldName("value")
 	if valueNode == nil {
-		p.ctx.Errorf(
-			diag.KindInternal, node,
-			"%s", "assignment without a value",
-		)
+		p.ctx.Errorf(diag.KindInternal, node, "%s", "assignment without a value")
 		return nil
 	}
 
@@ -143,8 +80,8 @@ func (p *Parser) parseAssignmentStatement(node *ts.Node) *ast.AssignmentStatemen
 	}
 
 	return &ast.AssignmentStatement{
+		Meta:   ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
 		Target: target,
 		Value:  value,
-		Span_:  diag.SpanFromNode(node, p.ctx.Src),
 	}
 }
