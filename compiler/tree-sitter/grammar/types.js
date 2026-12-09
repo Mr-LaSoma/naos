@@ -3,6 +3,10 @@ import { separatedBy } from "./utils.js";
 
 export const RULE_TYPES = {
 
+    // A predefined builtin type.
+    //
+    // NOTE: keep this list in sync with typechecker/types.go
+    //       (BuiltinTypes map).
     builtin_type: $ => choice(
         "i8", "i16", "i32", "i64", "i128", "int",
         "u8", "u16", "u32", "u64", "u128", "uint",
@@ -11,24 +15,33 @@ export const RULE_TYPES = {
         "void",
     ),
 
+    // Pointer type: "*T". The inner type can be any type (including
+    // another pointer, so "**i32" is legal).
     pointer_type: $ => seq(
         '*',
-        field("type", $._type),
+        field('inner', $._type),
     ),
 
+    // First-class function type: "fn(T1, T2) -> R".
+    // A value of this type is a pointer to a function.
     function_type: $ => seq(
         KEYWORDS.fn,
+        field('parameters', $.function_type_parameter_list),
+        '->',
+        field('return_type', $._type),
+    ),
+
+    function_type_parameter_list: $ => seq(
         '(',
         optional(separatedBy(
-            field("parameter", $._type),
+            field('parameter', $._type),
             ',',
             true,
         )),
         ')',
-        '->',
-        field("result", $._type),
     ),
 
+    // Any type.
     _type: $ => choice(
         $.builtin_type,
         $.identifier,

@@ -4,6 +4,7 @@ import (
 	"github.com/Mr-LaSoma/naos-scuola/ast"
 	"github.com/Mr-LaSoma/naos-scuola/diag"
 	"github.com/Mr-LaSoma/naos-scuola/typechecker"
+	"github.com/llir/llvm/ir"
 	"github.com/llir/llvm/ir/constant"
 	"github.com/llir/llvm/ir/types"
 )
@@ -77,8 +78,13 @@ func (g *Gen) llvmBasic(b *typechecker.Basic) types.Type {
 
 // genConstExpr generates a constant for a global initializer. It only
 // supports the expressions that are legal in a constant context:
-// literals and references to other globals. Anything else returns nil
-// (the caller falls back to a zeroinitializer).
+// literals, zero values, and references to other globals.
+//
+// NOTE: a reference to another global returns the *ir.Global itself
+// (LLVM type T*), not a load of it. For a target global of type T* this
+// is a compile-time constant; for a target of type T it would be a
+// mismatch, and the caller (defineGlobal) would then schedule a runtime
+// initializer. This matches the original behaviour.
 func (g *Gen) genConstExpr(e ast.Expression, info *typechecker.Info) constant.Constant {
 	switch e := e.(type) {
 	case *ast.IntegerExpression:
@@ -114,10 +120,8 @@ func (g *Gen) genConstExpr(e ast.Expression, info *typechecker.Info) constant.Co
 		if sym == nil {
 			return nil
 		}
-		for _, gl := range g.module.Globals {
-			if gl.Name() == sym.Name {
-				return gl
-			}
+		if gl, ok := g.storage[sym].(*ir.Global); ok {
+			return gl
 		}
 		return nil
 

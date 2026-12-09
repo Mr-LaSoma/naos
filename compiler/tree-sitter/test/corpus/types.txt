@@ -2,26 +2,26 @@
 Types Test
 ==========
 
-var x: i8;
-var x: i16;
-var x: i32;
-var x: i64;
-var x: i128;
-var x: int;
+var x i8;
+var x i16;
+var x i32;
+var x i64;
+var x i128;
+var x int;
 
-var x: u8;
-var x: u16;
-var x: u32;
-var x: u64;
-var x: u128;
-var x: uint;
+var x u8;
+var x u16;
+var x u32;
+var x u64;
+var x u128;
+var x uint;
 
-var x: f16;
-var x: f32;
-var x: f64;
+var x f16;
+var x f32;
+var x f64;
 
-var x: void;
-var x: something;
+var x void;
+var x something;
 
 ---
 
@@ -88,9 +88,9 @@ var x: something;
 Pointer Type Test
 ==========
 
-var x: *i32;
-var y: *something;
-var z: **i64;
+var x *i32;
+var y *something;
+var z **i64;
 
 ---
 
@@ -98,35 +98,68 @@ var z: **i64;
     (var_declaration
         name: (identifier)
         type: (pointer_type
-            type: (builtin_type)))
+            inner: (builtin_type)))
     (var_declaration
         name: (identifier)
         type: (pointer_type
-            type: (identifier)))
+            inner: (identifier)))
     (var_declaration
         name: (identifier)
         type: (pointer_type
-            type: (pointer_type
-                type: (builtin_type)))))
+            inner: (pointer_type
+                inner: (builtin_type)))))
+
+==========
+Function Type Test
+==========
+
+var f fn() -> void;
+var g fn(i32) -> i32;
+var h fn(i32, f64) -> bool;
+
+---
+
+(source_file
+    (var_declaration
+        name: (identifier)
+        type: (function_type
+            parameters: (function_type_parameter_list)
+            return_type: (builtin_type)))
+    (var_declaration
+        name: (identifier)
+        type: (function_type
+            parameters: (function_type_parameter_list
+                parameter: (builtin_type))
+            return_type: (builtin_type)))
+    (var_declaration
+        name: (identifier)
+        type: (function_type
+            parameters: (function_type_parameter_list
+                parameter: (builtin_type)
+                parameter: (builtin_type))
+            return_type: (builtin_type))))
 
 ==========
 Type Declaration Test
 ==========
 
-type A = i32;
-type B :: i64;
-type C = *f32;
+type A <- i32;
+type B <= i64;
+type C <- *f32;
 
 ---
 
 (source_file
     (type_declaration
         name: (identifier)
+        op: "<-"
         type: (builtin_type))
     (type_declaration
         name: (identifier)
+        op: "<="
         type: (builtin_type))
     (type_declaration
         name: (identifier)
+        op: "<-"
         type: (pointer_type
-            type: (builtin_type))))
+            inner: (builtin_type))))

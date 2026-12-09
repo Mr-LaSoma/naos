@@ -1,39 +1,86 @@
 package typechecker
 
-import "github.com/Mr-LaSoma/naos-scuola/ast"
+import (
+	"fmt"
 
-// AnnotationSpec describes a known annotation: which form of function
+	"github.com/Mr-LaSoma/naos-scuola/ast"
+)
+
+// AnnotationSpec describes a known annotation: which shape of function
 // it accepts and which arguments it allows.
+//
+// The three body-related fields are mutually informative:
+//
+//   - RequiresBody:   the function must have a body.
+//   - ForbidsBody:    the function must be bodyless ("---").
+//   - AllowsBodyless: the function may be bodyless. It skips the
+//     default "function has no body" check, but does not force
+//     bodyless-ness (a body, if present, is compiled normally).
 type AnnotationSpec struct {
-	Name         string
-	RequiresBody bool // must have a body
-	ForbidsBody  bool // must be bodyless ("---")
-	RequiredArgs []string
-	OptionalArgs []string
-	Excludes     []string
+	Name           string
+	RequiresBody   bool
+	ForbidsBody    bool
+	AllowsBodyless bool
+	RequiredArgs   []string
+	OptionalArgs   []string
+	Excludes       []string
 }
 
 // knownAnnotations is the registry of every annotation the typechecker
-// understands. Add to this map to introduce a new annotation; the
-// grammar already accepts any @name, the typechecker is the only
-// gatekeeper.
-var knownAnnotations = map[string]*AnnotationSpec{
-	"inline": {
+// understands. Populate it with RegisterAnnotation (typically from
+// init functions); the grammar already accepts any @name, the
+// typechecker is the only gatekeeper.
+var knownAnnotations = map[string]*AnnotationSpec{}
+
+// RegisterAnnotation adds spec to the registry. It panics on a
+// duplicate name, so two packages cannot silently fight over the same
+// annotation.
+//
+// To add a new annotation:
+//  1. call RegisterAnnotation here (or from a new init) with its spec
+//  2. if the annotation needs argument-level type checking, extend
+//     checkAnnotationArgs (rare; most annotations only need the
+//     declarative fields above)
+//  3. if the annotation changes codegen, teach codegen to look it up
+//     via FindAnnotation(fd, "<name>")
+func RegisterAnnotation(spec *AnnotationSpec) {
+	if spec == nil || spec.Name == "" {
+		panic("typechecker: RegisterAnnotation called with nil or unnamed spec")
+	}
+	if _, exists := knownAnnotations[spec.Name]; exists {
+		panic(fmt.Sprintf("typechecker: annotation @%s is already registered", spec.Name))
+	}
+	knownAnnotations[spec.Name] = spec
+}
+
+// init registers every annotation built into the compiler.
+func init() {
+	RegisterAnnotation(&AnnotationSpec{
 		Name:         "inline",
 		RequiresBody: true,
 		Excludes:     []string{"noinline"},
-	},
-	"noinline": {
+	})
+	RegisterAnnotation(&AnnotationSpec{
 		Name:         "noinline",
 		RequiresBody: true,
 		Excludes:     []string{"inline"},
-	},
-	"extern": {
+	})
+	RegisterAnnotation(&AnnotationSpec{
 		Name:         "extern",
 		ForbidsBody:  true,
 		RequiredArgs: []string{"file"},
 		OptionalArgs: []string{"name"},
-	},
+	})
+	// @builtin: a function whose implementation is provided by the
+	// runtime / linker, not by the Naos source. A bodyless @builtin is
+	// declared in LLVM and resolved at link time; a @builtin WITH a
+	// body is compiled like a normal function (useful for builtins
+	// that need a Naos fallback).
+	RegisterAnnotation(&AnnotationSpec{
+		Name:           "builtin",
+		AllowsBodyless: true,
+		Excludes:       []string{"inline", "noinline", "extern"},
+	})
 }
 
 func (c *Checker) checkAnnotations(fd *ast.FunctionDeclaration) {
@@ -147,7 +194,7 @@ func FindAnnotation(fd *ast.FunctionDeclaration, name string) *ast.Annotation {
 }
 
 // AnnotationArg returns the value of an argument of ann, and whether
-// it was set. Builtin annotations without arguments return ("", false).
+// it was set.
 func AnnotationArg(ann *ast.Annotation, key string) (string, bool) {
 	if ann == nil {
 		return "", false

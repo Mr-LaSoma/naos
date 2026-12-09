@@ -76,9 +76,9 @@ func (g *Gen) genFloatLiteral(e *ast.FloatExpression, info *typechecker.Info) va
 	return c
 }
 
-// genWord resolves an identifier to its value: a parameter is used
-// directly, a local variable is loaded from its alloca slot, and a global
-// is loaded from the global definition.
+// genWord resolves an identifier to its value: a function is used
+// directly (its LLVM symbol is a value), while a variable / constant is
+// loaded from its storage (alloca or global).
 func (g *Gen) genWord(e *ast.WordExpression, info *typechecker.Info) value.Value {
 	sym := info.Referenced(e)
 	if sym == nil {
@@ -86,41 +86,37 @@ func (g *Gen) genWord(e *ast.WordExpression, info *typechecker.Info) value.Value
 		return constant.NewUndef(types.Void)
 	}
 
-	// a function used as a value: its LLVM pointer
 	if sym.Kind == typechecker.SymFunc {
-		if fn, ok := g.funcByName[sym.Name]; ok {
-			return fn
+		fn := g.funcOf(sym)
+		if fn == nil {
+			g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "function %q not found", e.Name)
+			return constant.NewUndef(types.Void)
 		}
-		g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "function %q not found", e.Name)
+		return fn
+	}
+
+	v := g.loadSymbol(sym)
+	if v == nil {
+		g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "undefined value %q", e.Name)
 		return constant.NewUndef(types.Void)
 	}
-
-	if v := g.loadSymbol(sym); v != nil {
-		return v
-	}
-
-	g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "undefined value %q", e.Name)
-	return constant.NewUndef(types.Void)
+	return v
 }
 
-// loadSymbol loads the current value of a variable, constant, or
-// parameter from its storage (alloca slot or global).
+// loadSymbol loads the current value of a variable / constant / parameter
+// from its storage (alloca slot or global). Returns nil if the symbol
+// has no storage (a codegen bug).
 func (g *Gen) loadSymbol(sym *typechecker.Symbol) value.Value {
-	if ptr, ok := g.locals[sym.Decl]; ok {
-		return g.entry.NewLoad(g.llvmType(sym.Type), ptr)
+	ptr := g.storage[sym]
+	if ptr == nil {
+		return nil
 	}
-	for _, gl := range g.module.Globals {
-		if gl.Name() == sym.Name {
-			return g.entry.NewLoad(g.llvmType(sym.Type), gl)
-		}
-	}
-	return nil
+	return g.entry.NewLoad(g.llvmType(sym.Type), ptr)
 }
 
 // genCall generates a function call, evaluating the arguments first.
 // If the call is a type conversion (the name resolves to a type), it
-// simply returns the argument value: a NamedType has the same LLVM
-// representation as its base type, so the conversion is a no-op.
+// simply returns the converted value.
 func (g *Gen) genCall(e *ast.FunctionCallExpression, info *typechecker.Info) value.Value {
 	sym := info.Referenced(e)
 	if sym == nil {
@@ -145,7 +141,7 @@ func (g *Gen) genCall(e *ast.FunctionCallExpression, info *typechecker.Info) val
 
 	// Direct call
 	if sym.Kind == typechecker.SymFunc {
-		fn := g.funcByName[sym.Name]
+		fn := g.funcOf(sym)
 		if fn == nil {
 			g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "function %q not found", e.Name)
 			return constant.NewUndef(types.Void)
@@ -168,8 +164,7 @@ func (g *Gen) genCall(e *ast.FunctionCallExpression, info *typechecker.Info) val
 }
 
 // genBinary generates a binary operation (arithmetic, bitwise, shift,
-// comparison). Logical operators are handled separately because they
-// short-circuit and need basic blocks.
+// comparison). Logical operators are handled separately.
 func (g *Gen) genBinary(e *ast.BinaryExpression, info *typechecker.Info) value.Value {
 	switch e.Operator {
 	case "&&", "||":
@@ -259,23 +254,17 @@ func (g *Gen) genComparison(e *ast.BinaryExpression, left, right value.Value, ba
 		switch e.Operator {
 		case "<":
 			pred = enum.FPredOLT
-
 		case "<=":
 			pred = enum.FPredOLE
-
 		case ">":
 			pred = enum.FPredOGT
-
 		case ">=":
 			pred = enum.FPredOGE
-
 		case "==":
 			pred = enum.FPredOEQ
-
 		case "!=":
 			pred = enum.FPredUNE
 		}
-
 		return g.entry.NewFCmp(pred, left, right)
 	}
 
@@ -291,13 +280,10 @@ func (g *Gen) genComparison(e *ast.BinaryExpression, left, right value.Value, ba
 		switch e.Operator {
 		case "<":
 			pred = enum.IPredULT
-
 		case "<=":
 			pred = enum.IPredULE
-
 		case ">":
 			pred = enum.IPredUGT
-
 		case ">=":
 			pred = enum.IPredUGE
 		}
@@ -305,13 +291,10 @@ func (g *Gen) genComparison(e *ast.BinaryExpression, left, right value.Value, ba
 		switch e.Operator {
 		case "<":
 			pred = enum.IPredSLT
-
 		case "<=":
 			pred = enum.IPredSLE
-
 		case ">":
 			pred = enum.IPredSGT
-
 		case ">=":
 			pred = enum.IPredSGE
 		}
@@ -351,11 +334,6 @@ func (g *Gen) genLogical(e *ast.BinaryExpression, info *typechecker.Info) value.
 }
 
 // genUnary emits a prefix unary operation.
-//
-//	+x : no-op, just the operand
-//	-x : sub 0, x  (int)   /  fneg x  (float)
-//	~x : xor x, -1
-//	!x : xor x, true   (i1)
 func (g *Gen) genUnary(e *ast.UnaryExpression, info *typechecker.Info) value.Value {
 	switch e.Operator {
 	case "+":
@@ -373,7 +351,6 @@ func (g *Gen) genUnary(e *ast.UnaryExpression, info *typechecker.Info) value.Val
 		if b := typechecker.UnderlyingBasic(info.TypeOf(e)); b != nil && b.IsFloat() {
 			return g.entry.NewFNeg(operand)
 		}
-
 		zero := constant.NewZeroInitializer(operand.Type())
 		return g.entry.NewSub(zero, operand)
 
@@ -385,7 +362,6 @@ func (g *Gen) genUnary(e *ast.UnaryExpression, info *typechecker.Info) value.Val
 				"bitwise not on non-integer type %v", operand.Type())
 			return constant.NewUndef(types.Void)
 		}
-
 		return g.entry.NewXor(operand, constant.NewInt(it, -1))
 
 	case "!":
@@ -397,6 +373,8 @@ func (g *Gen) genUnary(e *ast.UnaryExpression, info *typechecker.Info) value.Val
 	return constant.NewUndef(types.Void)
 }
 
+// convertValue converts v from type from to type to using LLVM casts.
+// The behavior is the same as the original convertValue.
 func (g *Gen) convertValue(v value.Value, from, to typechecker.Type, span diag.Span) value.Value {
 	if typechecker.Identical(from, to) {
 		return v
@@ -409,7 +387,6 @@ func (g *Gen) convertValue(v value.Value, from, to typechecker.Type, span diag.S
 			diag.KindInternal, span,
 			"cannot convert %v to %v", from, to,
 		)
-
 		return constant.NewUndef(types.Void)
 	}
 
@@ -419,10 +396,6 @@ func (g *Gen) convertValue(v value.Value, from, to typechecker.Type, span diag.S
 	if fromLT.Equal(toLT) {
 		return v
 	}
-
-	// +-------------------+
-	// | Conversions rules |
-	// +-------------------+
 
 	if fromBasic.Kind == typechecker.KindBool && toBasic.IsInteger() {
 		return g.entry.NewZExt(v, toLT)
@@ -480,19 +453,4 @@ func (g *Gen) convertValue(v value.Value, from, to typechecker.Type, span diag.S
 
 	g.ctx.ErrorfAt(diag.KindInternal, span, "cannot convert %s to %s", from, to)
 	return constant.NewUndef(types.Void)
-}
-
-// addressOf returns the pointer to the storage of sym: the alloca
-// slot for a local/param, or the global definition itself. Returns
-// nil when there is no such storage (a codegen bug).
-func (g *Gen) addressOf(sym *typechecker.Symbol) value.Value {
-	if ptr, ok := g.locals[sym.Decl]; ok {
-		return ptr
-	}
-	for _, gl := range g.module.Globals {
-		if gl.Name() == sym.Name {
-			return gl
-		}
-	}
-	return nil
 }

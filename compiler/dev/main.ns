@@ -28,5 +28,5 @@ type A <= int;
 
 fn main() -> int {
     var x <- A(1);
-    return int(x + A(2));    
+    return int(x + A(2)); // testolo
 }

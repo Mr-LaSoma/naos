@@ -55,7 +55,9 @@ func (c *Checker) checkStatement(s ast.Statement) (terminates bool) {
 func (c *Checker) checkReturn(r *ast.ReturnStatement) {
 	if c.fn == nil {
 		c.errorf(r.Span(), "'return' outside of a function")
-		c.inferExpr(r.Expression, nil)
+		if r.Expression != nil {
+			c.inferExpr(r.Expression, nil)
+		}
 		return
 	}
 
