@@ -12,6 +12,9 @@ func (p *Parser) parseGenericStatement(node *ts.Node) ast.Statement {
 }
 
 // parseBodyBlock parses a "block_statement".
+//
+// Comments inside the block are extras: they appear as siblings of
+// the statements and are skipped. An empty block yields 0 statements.
 func (p *Parser) parseBodyBlock(node *ts.Node) *ast.BodyBlock {
 	statementsNode := node.ChildByFieldName("statements")
 	if statementsNode == nil {
@@ -22,12 +25,7 @@ func (p *Parser) parseBodyBlock(node *ts.Node) *ast.BodyBlock {
 	}
 
 	statements := []ast.Statement{}
-	for i := uint(0); i < statementsNode.ChildCount(); i++ {
-		stmtNode := statementsNode.Child(i)
-		if stmtNode == nil {
-			p.ctx.Errorf(diag.KindInternal, node, "unexpected nil statement %d", i)
-			return nil
-		}
+	for _, stmtNode := range nonCommentChildren(statementsNode) {
 		stmt := p.parseGenericStatement(stmtNode)
 		if stmt == nil {
 			return nil

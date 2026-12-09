@@ -44,7 +44,10 @@ func (p *Parser) parsePointerType(node *ts.Node) ast.Node {
 }
 
 // parseFunctionType parses "fn(T1, T2) -> R". The parameter list is a
-// function_type_parameter_list node; the return type is field return_type.
+// function_type_parameter_list node; the return type is field
+// return_type.
+//
+// Comments in the parameter list are extras: they are skipped.
 func (p *Parser) parseFunctionType(node *ts.Node) ast.Node {
 	paramsNode := node.ChildByFieldName("parameters")
 	if paramsNode == nil {
@@ -53,12 +56,7 @@ func (p *Parser) parseFunctionType(node *ts.Node) ast.Node {
 	}
 
 	params := make([]ast.Type, 0, paramsNode.NamedChildCount())
-	for i := uint(0); i < paramsNode.NamedChildCount(); i++ {
-		child := paramsNode.NamedChild(i)
-		if child == nil {
-			p.ctx.Errorf(diag.KindInternal, paramsNode, "unexpected nil parameter %d", i)
-			return nil
-		}
+	for _, child := range nonCommentNamedChildren(paramsNode) {
 		pt := p.parseGenericType(child)
 		if pt == nil {
 			return nil

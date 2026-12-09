@@ -74,14 +74,12 @@ func (p *Parser) parseParenthesizedExpression(node *ts.Node) ast.Node {
 }
 
 // parseFunctionCallArguments parses a "function_call_argument_list".
+//
+// Comments are extras and are skipped. If a comma-separated list
+// contains only comments, the result is an empty argument list.
 func (p *Parser) parseFunctionCallArguments(node *ts.Node) []ast.Expression {
 	arguments := []ast.Expression{}
-	for i := uint(0); i < node.NamedChildCount(); i++ {
-		expressionNode := node.NamedChild(i)
-		if expressionNode == nil {
-			p.ctx.Errorf(diag.KindInternal, node, "unexpected nil expression %d", i)
-			return nil
-		}
+	for _, expressionNode := range nonCommentNamedChildren(node) {
 		expression := p.parseGenericExpression(expressionNode)
 		if expression == nil {
 			return nil

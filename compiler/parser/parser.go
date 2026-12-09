@@ -78,8 +78,10 @@ func (p *Parser) ParseFile() *ast.File {
 		Declarations: []ast.Declaration{},
 	}
 
-	for i := uint(0); i < root.ChildCount(); i++ {
-		if decl := p.parseGenericDeclaration(root.Child(i)); decl != nil {
+	// Comments are extras: they are siblings of the top-level
+	// declarations. Skip them.
+	for _, child := range nonCommentChildren(root) {
+		if decl := p.parseGenericDeclaration(child); decl != nil {
 			file.Declarations = append(file.Declarations, decl)
 		}
 	}

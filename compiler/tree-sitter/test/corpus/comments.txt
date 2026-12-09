@@ -1,0 +1,76 @@
+=================
+Comments: leading
+=================
+
+// leading
+var x <- 5;
+
+---
+
+(source_file
+    (line_comment)
+    (var_declaration
+        name: (identifier)
+        value: (integer_literal)))
+
+=================
+Comments: between
+=================
+
+var a <- 1;
+// between
+/* block */
+var b <- 2;
+
+---
+
+(source_file
+    (var_declaration
+        name: (identifier)
+        value: (integer_literal))
+    (line_comment)
+    (block_comment)
+    (var_declaration
+        name: (identifier)
+        value: (integer_literal)))
+
+=================
+Comments: trailing
+=================
+
+var x <- 5; // trailing
+
+---
+
+(source_file
+    (var_declaration
+        name: (identifier)
+        value: (integer_literal)
+        (line_comment)))
+
+=================
+Comments: inline
+=================
+
+var x <- /* inline */ 5;
+
+---
+
+(source_file
+    (var_declaration
+        name: (identifier)
+        (block_comment)
+        value: (integer_literal)))
+
+=================
+Comments: only
+=================
+
+// only
+/* nothing else */
+
+---
+
+(source_file
+    (line_comment)
+    (block_comment))

@@ -72,16 +72,13 @@ func (p *Parser) parseConstDeclaration(node *ts.Node) ast.Node {
 }
 
 // parseFunctionParameters parses a "function_declaration_param_list".
+//
+// Comments (extras) are skipped, so an empty comma-separated list
+// interspersed with comments yields 0 parameters, not a parse error.
 func (p *Parser) parseFunctionParameters(node *ts.Node) []*ast.FunctionParameter {
 	params := []*ast.FunctionParameter{}
 
-	for i := uint(0); i < node.NamedChildCount(); i++ {
-		paramNode := node.NamedChild(i)
-		if paramNode == nil {
-			p.ctx.Errorf(diag.KindInternal, node, "unexpected null parameter %d", i)
-			return nil
-		}
-
+	for i, paramNode := range nonCommentNamedChildren(node) {
 		paramNameNode := paramNode.ChildByFieldName("name")
 		if paramNameNode == nil {
 			p.ctx.Errorf(diag.KindSyntax, node, "expected parameter name of %d parameter", i)
@@ -193,11 +190,12 @@ func (p *Parser) parseTypeDeclaration(node *ts.Node) ast.Node {
 	if opNode := node.ChildByFieldName("op"); opNode != nil {
 		alias = string(opNode.Utf8Text(p.ctx.Src.Bytes())) == "<-"
 	} else {
-		// Fallback: scan anonymous children (works even if the
-		// Go binding does not expose the 'op' field on tokens).
-		for i := uint(0); i < node.ChildCount(); i++ {
-			child := node.Child(i)
-			if child == nil || child.IsNamed() {
+		// Fallback: scan anonymous children (works even if the Go
+		// binding does not expose the 'op' field on tokens).
+		// Comments are named, so nonCommentChildren already excludes
+		// them; the explicit IsNamed check here is a safety net.
+		for _, child := range nonCommentChildren(node) {
+			if child.IsNamed() {
 				continue
 			}
 			switch string(child.Utf8Text(p.ctx.Src.Bytes())) {
@@ -221,8 +219,8 @@ func (p *Parser) parseTypeDeclaration(node *ts.Node) ast.Node {
 // annotations_list node.
 func (p *Parser) parseAnnotations(node *ts.Node) []*ast.Annotation {
 	var out []*ast.Annotation
-	for i := uint(0); i < node.NamedChildCount(); i++ {
-		if ann := p.parseAnnotation(node.NamedChild(i)); ann != nil {
+	for _, child := range nonCommentNamedChildren(node) {
+		if ann := p.parseAnnotation(child); ann != nil {
 			out = append(out, ann)
 		}
 	}
@@ -247,17 +245,12 @@ func (p *Parser) parseAnnotation(node *ts.Node) *ast.Annotation {
 		Args: map[string]string{},
 	}
 
-	argumentListNode := node.ChildByFieldName("argument_list")
+	argumentListNode := node.ChildByFieldName("arguments")
 	if argumentListNode == nil {
 		return ann
 	}
 
-	for i := uint(0); i < argumentListNode.NamedChildCount(); i++ {
-		child := argumentListNode.NamedChild(i)
-		if child == nil {
-			continue
-		}
-
+	for _, child := range nonCommentNamedChildren(argumentListNode) {
 		keyNode := child.ChildByFieldName("name")
 		valNode := child.ChildByFieldName("value")
 		if keyNode == nil || valNode == nil {

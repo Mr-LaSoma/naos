@@ -6,6 +6,12 @@
 ;; ============================================================
 
 ;; ------------------------------------------------------------
+;; Comments
+;; ------------------------------------------------------------
+(line_comment)  @comment
+(block_comment) @comment
+
+;; ------------------------------------------------------------
 ;; Keywords
 ;; ------------------------------------------------------------
 "fn"     @keyword.function
@@ -22,17 +28,11 @@
 ;; Operators
 ;; ------------------------------------------------------------
 [
-  ;; binary arithmetic
   "+" "-" "*" "/" "%"
-  ;; shifts
   "<<" ">>"
-  ;; comparisons
   "<" "<=" ">" ">=" "==" "!="
-  ;; bitwise + logical
   "&" "|" "^" "&&" "||"
-  ;; unary
   "!" "~"
-  ;; declaration / assignment operators
   "<-" "->"
 ] @operator
 
@@ -73,12 +73,11 @@
 (function_declaration_param
   type: (identifier) @type)
 
-;; return type in a function declaration
 (function_declaration
   return_type: (identifier) @type)
 
 ;; ------------------------------------------------------------
-;; Annotations (@inline, @extern, ...)
+;; Annotations (@inline, @extern, @builtin, ...)
 ;; ------------------------------------------------------------
 (annotation
   "@" @attribute
@@ -108,11 +107,9 @@
 (type_declaration
   type: (identifier) @type)
 
-;; pointer inner type
 (pointer_type
   inner: (identifier) @type)
 
-;; function type: parameters and return type
 (function_type_parameter_list
   (identifier) @type)
 
