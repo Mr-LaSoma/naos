@@ -1,6 +1,10 @@
-#include <stdio.h>
+pub type String <= struct {
+    priv data [*]const char,
+    priv size: uint
 
-int testolo() {
-    printf("Hello World\n");
-    return 0;
-}
+    fn new(s cstr) -> String {
+        ...
+    }
+
+    fn is_empty(a self) -> bool 
+};
