@@ -1,0 +1,143 @@
+package codegen
+
+import (
+	"github.com/Mr-LaSoma/naos-scuola/ast"
+	"github.com/Mr-LaSoma/naos-scuola/diag"
+	"github.com/Mr-LaSoma/naos-scuola/typechecker"
+	"github.com/llir/llvm/ir"
+	"github.com/llir/llvm/ir/constant"
+	"github.com/llir/llvm/ir/types"
+)
+
+// llvmType converts a semantic type (the one the typechecker reasons
+// about) into the matching LLVM type. It is the single place where the
+// semantic -> LLVM type mapping lives.
+func (g *Gen) llvmType(t typechecker.Type) types.Type {
+	switch t := t.(type) {
+	case *typechecker.Basic:
+		return g.llvmBasic(t)
+	case *typechecker.Pointer:
+		return types.NewPointer(g.llvmType(t.Inner))
+	case *typechecker.NamedType:
+		// a new type has the same LLVM representation as its base type
+		return g.llvmType(t.Base)
+	case *typechecker.Signature:
+		return types.NewPointer(g.llvmFuncType(t))
+	}
+
+	g.ctx.ErrorfAt(diag.KindInternal, diag.Span{}, "unexpected semantic type %v", t)
+	return types.Void
+}
+
+func (g *Gen) llvmBasic(b *typechecker.Basic) types.Type {
+	switch b.Kind {
+	case typechecker.KindVoid:
+		return types.Void
+	case typechecker.KindBool:
+		return types.I1
+	case typechecker.KindInt:
+		switch b.Bits {
+		case 8:
+			return types.I8
+		case 16:
+			return types.I16
+		case 32:
+			return types.I32
+		case 64:
+			return types.I64
+		case 128:
+			return types.I128
+		}
+	case typechecker.KindUint:
+		switch b.Bits {
+		case 8:
+			return types.I8
+		case 16:
+			return types.I16
+		case 32:
+			return types.I32
+		case 64:
+			return types.I64
+		case 128:
+			return types.I128
+		}
+	case typechecker.KindFloat:
+		switch b.Bits {
+		case 16:
+			return types.Half
+		case 32:
+			return types.Float
+		case 64:
+			return types.Double
+		}
+	}
+
+	g.ctx.ErrorfAt(diag.KindInternal, diag.Span{}, "unexpected basic type %v", b)
+	return types.Void
+}
+
+// genConstExpr generates a constant for a global initializer. It only
+// supports the expressions that are legal in a constant context:
+// literals, zero values, and references to other globals.
+//
+// NOTE: a reference to another global returns the *ir.Global itself
+// (LLVM type T*), not a load of it. For a target global of type T* this
+// is a compile-time constant; for a target of type T it would be a
+// mismatch, and the caller (defineGlobal) would then schedule a runtime
+// initializer. This matches the original behaviour.
+func (g *Gen) genConstExpr(e ast.Expression, info *typechecker.Info) constant.Constant {
+	switch e := e.(type) {
+	case *ast.IntegerExpression:
+		t, ok := g.llvmType(info.TypeOf(e)).(*types.IntType)
+		if !ok {
+			return nil
+		}
+		c, err := constant.NewIntFromString(t, e.Value)
+		if err != nil {
+			g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "invalid integer literal %q", e.Value)
+			return nil
+		}
+		return c
+
+	case *ast.FloatExpression:
+		t, ok := g.llvmType(info.TypeOf(e)).(*types.FloatType)
+		if !ok {
+			return nil
+		}
+		c, err := constant.NewFloatFromString(t, e.Value)
+		if err != nil {
+			g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "invalid float literal %q", e.Value)
+			return nil
+		}
+		return c
+
+	case *ast.BoolExpression:
+		return constant.NewBool(e.Value)
+
+	case *ast.WordExpression:
+		// a reference to another global variable / constant
+		sym := info.Referenced(e)
+		if sym == nil {
+			return nil
+		}
+		if gl, ok := g.storage[sym].(*ir.Global); ok {
+			return gl
+		}
+		return nil
+
+	case *ast.ZeroValueExpression:
+		return constant.NewZeroInitializer(g.llvmType(info.TypeOf(e)))
+	}
+
+	return nil
+}
+
+// llvmFuncType is the LLVM type of the function itself (no pointer).
+// Used by module.NewFunc and by pointer-to-function types.
+func (g *Gen) llvmFuncType(sig *typechecker.Signature) *types.FuncType {
+	params := make([]types.Type, len(sig.Params))
+	for i, p := range sig.Params {
+		params[i] = g.llvmType(p)
+	}
+	return types.NewFunc(g.llvmType(sig.Result), params...)
+}
