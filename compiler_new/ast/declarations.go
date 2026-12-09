@@ -17,7 +17,7 @@ type VarDeclaration struct {
 func (d *VarDeclaration) Declaration() {}
 func (d *VarDeclaration) Statement()   {}
 func (d *VarDeclaration) String() string {
-	return fmt.Sprintf("var %s %s <- %s;", d.Name, d.Type.String(), d.Value.String())
+	return fmt.Sprintf("var %s %s = %s;", d.Name, d.Type.String(), d.Value.String())
 }
 
 // ConstDeclaration is the AST node for a constant declaration.
@@ -31,26 +31,26 @@ type ConstDeclaration struct {
 func (d *ConstDeclaration) Declaration() {}
 func (d *ConstDeclaration) Statement()   {}
 func (d *ConstDeclaration) String() string {
-	return fmt.Sprintf("const %s %s <- %s;", d.Name, d.Type.String(), d.Value.String())
+	return fmt.Sprintf("const %s %s = %s;", d.Name, d.Type.String(), d.Value.String())
 }
 
 // TypeDeclaration is the AST node for a type declaration.
 //
 // The two forms are:
-//   - Alias  ("type A <= T"): A is another name for T (same type).
-//   - NewType ("type B <- T"): B is a distinct type built on T.
+//   - Alias   ("type A <- T"): A is another name for T (same type).
+//   - NewType ("type B <= T"): B is a distinct type built on T.
 type TypeDeclaration struct {
 	Meta
 	Name  string
 	Type  Type
-	Alias bool // true for "<=", false for "<-"
+	Alias bool // true for "<-", false for "<="
 }
 
 func (d *TypeDeclaration) Declaration() {}
 func (d *TypeDeclaration) String() string {
-	op := "<-"
+	op := "<="
 	if d.Alias {
-		op = "<="
+		op = "<-"
 	}
 	return fmt.Sprintf("type %s %s %s;", d.Name, op, d.Type.String())
 }
