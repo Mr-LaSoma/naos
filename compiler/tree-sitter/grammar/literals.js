@@ -67,6 +67,17 @@ export const RULE_LITERALS = {
 
     bool_literal: $ => choice("false", "true"),
 
+    // String literal: "..." with standard escapes. Used only inside
+    // link_declaration, never as an expression (for now ;> ).
+    string_literal: $ => token(seq(
+        '"',
+        repeat(choice(
+            /[^"\\\n]/,
+            /\\./,
+        )),
+        '"',
+    )),
+
     identifier: $ => token(REGEXP_IDENTIFIER),
 
     _literal: $ => choice(

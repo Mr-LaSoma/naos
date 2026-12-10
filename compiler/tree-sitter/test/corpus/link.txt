@@ -1,0 +1,65 @@
+=================
+Link: file
+=================
+
+link "foo.c";
+
+---
+
+(source_file
+    (link_declaration
+        file: (string_literal)))
+
+=================
+Link: file forced
+=================
+
+link file "anything";
+
+---
+
+(source_file
+    (link_declaration
+        kind: (identifier)
+        arg: (string_literal)))
+
+=================
+Link: path
+=================
+
+link path "lib";
+
+---
+
+(source_file
+    (link_declaration
+        kind: (identifier)
+        arg: (string_literal)))
+
+=================
+Link: flag
+=================
+
+link flag ["-lm", "-lpthread"];
+
+---
+
+(source_file
+    (link_declaration
+        kind: (identifier)
+        arg: (link_flag_list
+            flag: (string_literal)
+            flag: (string_literal))))
+
+=================
+Link: empty flag list
+=================
+
+link flag [];
+
+---
+
+(source_file
+    (link_declaration
+        kind: (identifier)
+        arg: (link_flag_list)))

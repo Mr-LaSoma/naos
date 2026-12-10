@@ -1,10 +1,22 @@
 package parser
 
 import (
+	"path/filepath"
+	"strings"
+
 	"github.com/Mr-LaSoma/naos-scuola/ast"
 	"github.com/Mr-LaSoma/naos-scuola/diag"
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
+
+// linkableExtensions is the set of file extensions accepted by
+// `link "file.ext";`. `link file "path";` bypasses this check.
+var linkableExtensions = map[string]struct{}{
+	".c": {}, ".cc": {}, ".cpp": {}, ".cxx": {}, ".c++": {},
+	".o": {}, ".obj": {},
+	".a": {}, ".lib": {},
+	".so": {}, ".dylib": {}, ".dll": {},
+}
 
 // parseGenericVariableDeclaration parses the shared shape of a var and a
 // const declaration (_generic_variable_declaration).
@@ -205,4 +217,161 @@ func (p *Parser) parseTypeDeclaration(node *ts.Node) ast.Node {
 		Type:  declType,
 		Alias: alias,
 	}
+}
+
+// parseExternDeclaration parses an "extern_declaration".
+//
+// Forms:
+//
+//	extern fn NAME(params) -> RET;           (LLVM symbol = Naos name)
+//	extern "C_NAME" fn NAME(params) -> RET;  (LLVM symbol = C_NAME)
+func (p *Parser) parseExternDeclaration(node *ts.Node) ast.Node {
+	nameNode := node.ChildByFieldName("name")
+	if nameNode == nil {
+		p.ctx.Errorf(diag.KindSyntax, node, "%s", "expected function name after 'fn'")
+		return nil
+	}
+
+	parametersNode := node.ChildByFieldName("parameters")
+	if parametersNode == nil {
+		p.ctx.Errorf(diag.KindSyntax, node, "%s", "expected parameter list in extern declaration")
+		return nil
+	}
+
+	params := p.parseFunctionParameters(parametersNode)
+	if params == nil {
+		return nil
+	}
+
+	returnTypeNode := node.ChildByFieldName("return_type")
+	if returnTypeNode == nil {
+		p.ctx.Errorf(diag.KindSyntax, node, "%s", "expected extern return type after '->'")
+		return nil
+	}
+
+	returnType := p.parseGenericType(returnTypeNode)
+	if returnType == nil {
+		return nil
+	}
+
+	var cName string
+	if cNameNode := node.ChildByFieldName("c_name"); cNameNode != nil {
+		cName = unquote(cNameNode.Utf8Text(p.ctx.Src.Bytes()))
+		if cName == "" {
+			p.ctx.Errorf(diag.KindSemantic, cNameNode, "extern: empty C function name")
+			return nil
+		}
+	}
+
+	return &ast.ExternDeclaration{
+		Meta:       ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
+		CName:      cName,
+		Name:       nameNode.Utf8Text(p.ctx.Src.Bytes()),
+		Parameters: params,
+		ReturnType: returnType,
+	}
+}
+
+// parseLinkDeclaration parses a "link_declaration".
+//
+// Forms:
+//
+//	link "file.ext";         -> LinkFile        (extension validated)
+//	link file "path";        -> LinkFileForced  (no validation)
+//	link path "dir";         -> LinkPath        (clang -L<dir>)
+//	link flag ["f1", "f2"];  -> LinkFlags       (clang flags)
+func (p *Parser) parseLinkDeclaration(node *ts.Node) ast.Node {
+	if fileNode := node.ChildByFieldName("file"); fileNode != nil {
+		path := unquote(fileNode.Utf8Text(p.ctx.Src.Bytes()))
+		if path == "" {
+			p.ctx.Errorf(diag.KindSemantic, fileNode, "link file: empty path")
+			return nil
+		}
+		ext := strings.ToLower(filepath.Ext(path))
+		_, ok := linkableExtensions[ext]
+		if !ok {
+			p.ctx.Errorf(diag.KindSemantic, fileNode,
+				"link file: unsupported extension %q (use `link file %q;` to force)", ext, path)
+			return nil
+		}
+		return &ast.LinkDeclaration{
+			Meta: ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
+			Kind: ast.LinkFile,
+			File: path,
+		}
+	}
+
+	kindNode := node.ChildByFieldName("kind")
+	if kindNode == nil {
+		p.ctx.Errorf(diag.KindInternal, node, "link declaration without kind")
+		return nil
+	}
+	kind := kindNode.Utf8Text(p.ctx.Src.Bytes())
+	argNode := node.ChildByFieldName("arg")
+	if argNode == nil {
+		p.ctx.Errorf(diag.KindSyntax, node, "link %s: missing argument", kind)
+		return nil
+	}
+
+	switch kind {
+	case "file":
+		if argNode.Kind() != "string_literal" {
+			p.ctx.Errorf(diag.KindSyntax, argNode, "link file: expected a string")
+			return nil
+		}
+		path := unquote(argNode.Utf8Text(p.ctx.Src.Bytes()))
+		if path == "" {
+			p.ctx.Errorf(diag.KindSemantic, argNode, "link file: empty path")
+			return nil
+		}
+		return &ast.LinkDeclaration{
+			Meta: ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
+			Kind: ast.LinkFileForced,
+			File: path,
+		}
+
+	case "path":
+		if argNode.Kind() != "string_literal" {
+			p.ctx.Errorf(diag.KindSyntax, argNode, "link path: expected a string")
+			return nil
+		}
+		path := unquote(argNode.Utf8Text(p.ctx.Src.Bytes()))
+		if path == "" {
+			p.ctx.Errorf(diag.KindSemantic, argNode, "link path: empty path")
+			return nil
+		}
+		return &ast.LinkDeclaration{
+			Meta: ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
+			Kind: ast.LinkPath,
+			Path: path,
+		}
+
+	case "flag":
+		if argNode.Kind() != "link_flag_list" {
+			p.ctx.Errorf(diag.KindSyntax, argNode, "link flag: expected an array of strings")
+			return nil
+		}
+		flags := []string{}
+		for i, f := range nonCommentNamedChildren(argNode) {
+			if f.Kind() != "string_literal" {
+				p.ctx.Errorf(diag.KindSyntax, f, "link flag: element %d is not a string", i)
+				return nil
+			}
+			s := unquote(f.Utf8Text(p.ctx.Src.Bytes()))
+			if s == "" {
+				p.ctx.Errorf(diag.KindSemantic, f, "link flag: element %d is empty", i)
+				return nil
+			}
+			flags = append(flags, s)
+		}
+		return &ast.LinkDeclaration{
+			Meta:  ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
+			Kind:  ast.LinkFlags,
+			Flags: flags,
+		}
+	}
+
+	p.ctx.Errorf(diag.KindSemantic, kindNode,
+		"unknown link kind %q (expected file, path, or flag)", kind)
+	return nil
 }

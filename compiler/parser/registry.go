@@ -25,6 +25,8 @@ func init() {
 		"const_declaration":    (*Parser).parseConstDeclaration,
 		"function_declaration": (*Parser).parseFunctionDeclaration,
 		"type_declaration":     (*Parser).parseTypeDeclaration,
+		"link_declaration":     (*Parser).parseLinkDeclaration,
+		"extern_declaration":   (*Parser).parseExternDeclaration,
 	}
 
 	// stmtParsers maps a tree-sitter kind to its statement parser.

@@ -101,6 +101,63 @@ export const RULE_DECLARATIONS = {
         ';',
     ),
 
+    // +----------------+
+    // | Link Directive |
+    // +----------------+
+
+    // Four forms:
+    //   link "file.c";               -> LinkFile      (file field)
+    //   link file "path";            -> LinkFileForced (kind + arg)
+    //   link path "dir";             -> LinkPath      (kind + arg)
+    //   link flag ["f1", "f2"];      -> LinkFlags     (kind + arg)
+    //
+    // "file", "path" and "flag" are identifiers, not keywords: the
+    // parser validates them, so user code can still use those names.
+    link_declaration: $ => seq(
+        KEYWORDS.link,
+        choice(
+            field('file', $.string_literal),
+            seq(
+                field('kind', $.identifier),
+                field('arg', choice($.string_literal, $.link_flag_list)),
+            ),
+        ),
+        ';',
+    ),
+
+    link_flag_list: $ => seq(
+        '[',
+        optional(separatedBy(
+            field('flag', $.string_literal),
+            ',',
+            true,
+        )),
+        ']',
+    ),
+
+    // +------------------+
+    // | Extern Directive |
+    // +------------------+
+
+    // Two forms:
+    //   extern fn NAME(params) -> RET;               (uses Naos name as symbol)
+    //   extern "C_NAME" fn NAME(params) -> RET;      (maps to a C symbol)
+    //
+    // No body: the function is only declared in LLVM. Fields:
+    //   c_name      - optional C symbol (string_literal)
+    //   name        - Naos name
+    //   parameters  - shared with normal functions
+    //   return_type - after '->'
+    extern_declaration: $ => seq(
+        KEYWORDS.extern,
+        optional(field('c_name', $.string_literal)),
+        field('name', $.identifier),
+        field('parameters', $.function_declaration_param_list),
+        '->',
+        field('return_type', $._type),
+        ';',
+    ),
+
     // +--------------+
     // | Declarations |
     // +--------------+
@@ -110,5 +167,7 @@ export const RULE_DECLARATIONS = {
         $.const_declaration,
         $.function_declaration,
         $.type_declaration,
+        $.link_declaration,
+        $.extern_declaration,
     ),
 }

@@ -61,8 +61,11 @@ func NewGen(ctx *diag.Ctx) *Gen {
 func (g *Gen) GenerateFile(info *typechecker.Info) *ir.Module {
 	// Pass 1: declare every function.
 	for _, decl := range info.File.Declarations {
-		if fd, ok := decl.(*ast.FunctionDeclaration); ok {
-			g.declareFunction(fd, info)
+		switch d := decl.(type) {
+		case *ast.FunctionDeclaration:
+			g.declareFunction(d, info)
+		case *ast.ExternDeclaration:
+			g.declareExtern(d, info)
 		}
 	}
 

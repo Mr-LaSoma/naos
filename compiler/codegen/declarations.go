@@ -25,6 +25,14 @@ func (g *Gen) parseTopLevelDeclaration(decl ast.Declaration, info *typechecker.I
 
 	case *ast.TypeDeclaration:
 		return true
+
+	case *ast.LinkDeclaration:
+		// consumed by the cli
+		return true
+
+	case *ast.ExternDeclaration:
+		return true
+
 	}
 
 	g.ctx.ErrorfAt(
@@ -66,6 +74,35 @@ func (g *Gen) declareFunction(fd *ast.FunctionDeclaration, info *typechecker.Inf
 	}
 
 	irFunc := g.module.NewFunc(fd.Name, g.llvmType(sig.Result), params...)
+	g.storage[sym] = irFunc
+}
+
+// declareExtern emits a bare "declare" for an extern function and
+// binds it in the storage map. When CName is set, it is used as the
+// LLVM/C symbol; otherwise the Naos name is used.
+func (g *Gen) declareExtern(ed *ast.ExternDeclaration, info *typechecker.Info) {
+	sym := info.SymbolOf(ed)
+	if sym == nil {
+		g.ctx.ErrorfAt(diag.KindInternal, ed.Span(), "no symbol for extern %q", ed.Name)
+		return
+	}
+	sig, ok := sym.Type.(*typechecker.Signature)
+	if !ok {
+		g.ctx.ErrorfAt(diag.KindInternal, ed.Span(), "extern %q has no signature", ed.Name)
+		return
+	}
+
+	name := ed.Name
+	if ed.CName != "" {
+		name = ed.CName
+	}
+
+	params := make([]*ir.Param, len(ed.Parameters))
+	for i, p := range ed.Parameters {
+		params[i] = ir.NewParam(p.Name, g.llvmType(sig.Params[i]))
+	}
+
+	irFunc := g.module.NewFunc(name, g.llvmType(sig.Result), params...)
 	g.storage[sym] = irFunc
 }
 

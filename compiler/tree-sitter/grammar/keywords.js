@@ -9,4 +9,6 @@ export const KEYWORDS = {
     fn:     "fn",
     return: "return",
     type:   "type",
+    link:   "link",
+    extern: "extern",
 }

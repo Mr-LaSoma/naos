@@ -111,9 +111,57 @@ func optimizedLLVM(srcPath string, opts *BuildOptions) (string, error) {
 	return string(out), nil
 }
 
+// linkArgs returns the clang arguments produced by the link directives
+// in THIS source file. Relative paths are resolved against the source
+// file's directory. Only the current file's directives are used: when
+// imports are added, they must remain per-file.
+//
+// The order is: all -L paths first, then all files, then all flags.
+// That way `link path` works regardless of its position in the source,
+// while `link flag` items keep their relative order.
+func (p *parsed) linkArgs() []string {
+	if p.ast == nil {
+		return nil
+	}
+
+	dir := filepath.Dir(p.path)
+	var paths, files, flags []string
+
+	for _, d := range p.ast.Declarations {
+		ld, ok := d.(*ast.LinkDeclaration)
+		if !ok {
+			continue
+		}
+		switch ld.Kind {
+		case ast.LinkFile, ast.LinkFileForced:
+			path := ld.File
+			if !filepath.IsAbs(path) {
+				path = filepath.Join(dir, path)
+			}
+			files = append(files, path)
+		case ast.LinkPath:
+			path := ld.Path
+			if !filepath.IsAbs(path) {
+				path = filepath.Join(dir, path)
+			}
+			paths = append(paths, "-L"+path)
+		case ast.LinkFlags:
+			flags = append(flags, ld.Flags...)
+		}
+	}
+
+	args := make([]string, 0, len(paths)+len(files)+len(flags))
+	args = append(args, paths...)
+	args = append(args, files...)
+	args = append(args, flags...)
+	return args
+}
+
 // clangCompile writes the module as LLVM IR to a temp file and invokes
 // clang to produce the requested artifact. kind is "exec", "obj", or "asm".
-func clangCompile(m *ir.Module, outPath, kind string, opts *BuildOptions) error {
+// linkArgs are the arguments from the source file's link directives;
+// they are only appended for "exec", because "obj" and "asm" do not link.
+func clangCompile(m *ir.Module, outPath, kind string, opts *BuildOptions, linkArgs []string) error {
 	tmp, err := os.CreateTemp("", "naos-*.ll")
 	if err != nil {
 		return fmt.Errorf("cannot create temp IR file: %w", err)
@@ -132,6 +180,10 @@ func clangCompile(m *ir.Module, outPath, kind string, opts *BuildOptions) error 
 		args = append(args, "-c")
 	case "asm":
 		args = append(args, "-S")
+	}
+
+	if kind == "exec" {
+		args = append(args, linkArgs...)
 	}
 
 	args = append(args, opts.clangArgs()...)

@@ -63,31 +63,34 @@ func (c *Checker) declareType(td *ast.TypeDeclaration) {
 // signature, without looking at the bodies.
 func (c *Checker) collectFunctions(f *ast.File) {
 	for _, d := range f.Declarations {
-		if fd, ok := d.(*ast.FunctionDeclaration); ok {
-			c.declareFunction(fd)
+		switch d := d.(type) {
+		case *ast.FunctionDeclaration:
+			c.declareFunction(d)
+		case *ast.ExternDeclaration:
+			c.declareExtern(d)
 		}
 	}
 }
 
 // buildSignature resolves the types of a function header.
-func (c *Checker) buildSignature(fd *ast.FunctionDeclaration) *Signature {
+func (c *Checker) buildSignature(name string, params []*ast.FunctionParameter, retType ast.Type) *Signature {
 	sig := &Signature{}
 	seen := map[string]bool{}
 
-	for _, p := range fd.Parameters {
+	for _, p := range params {
 		if seen[p.Name] {
 			c.errorf(p.Span(), "duplicate parameter %q", p.Name)
 		}
 		seen[p.Name] = true
 
 		t := c.resolveStorageType(p.Type)
-		if t == nil { // can't be inferred, the grammar forbids it
+		if t == nil {
 			t = Invalid
 		}
 		sig.Params = append(sig.Params, t)
 	}
 
-	ret := c.resolveType(fd.ReturnType)
+	ret := c.resolveType(retType)
 	if ret == nil {
 		ret = Invalid
 	}
@@ -97,27 +100,47 @@ func (c *Checker) buildSignature(fd *ast.FunctionDeclaration) *Signature {
 
 // declareFunction binds a function in the global scope.
 func (c *Checker) declareFunction(fd *ast.FunctionDeclaration) {
-	// Grammar guarantees a body; keep a safety check.
 	if fd.Body == nil {
 		c.errorf(fd.Span(), "function %q has no body", fd.Name)
 	}
-
-	sig := c.buildSignature(fd)
+	sig := c.buildSignature(fd.Name, fd.Parameters, fd.ReturnType)
 	sym := &Symbol{Name: fd.Name, Kind: SymFunc, Type: sig, Decl: fd, Span: fd.Span()}
+	c.insertFunction(sym)
+}
 
-	prev := c.global.LookupLocal(fd.Name)
+// declareExtern binds an extern function in the global scope.
+//
+// The signature is the same as a regular function: calls to the Naos
+// name are typechecked exactly like calls to a Naos function. The
+// codegen is the only place that cares about CName (it becomes the
+// LLVM symbol).
+func (c *Checker) declareExtern(ed *ast.ExternDeclaration) {
+	for _, p := range ed.Parameters {
+		if p.IsConst {
+			c.errorf(p.Span(), "extern functions cannot have const parameters")
+		}
+	}
+	sig := c.buildSignature(ed.Name, ed.Parameters, ed.ReturnType)
+	sym := &Symbol{Name: ed.Name, Kind: SymFunc, Type: sig, Decl: ed, Span: ed.Span()}
+	c.insertFunction(sym)
+}
+
+// insertFunction binds a function symbol in the global scope, sharing
+// the duplicate detection between regular functions and externs.
+func (c *Checker) insertFunction(sym *Symbol) {
+	prev := c.global.LookupLocal(sym.Name)
 	switch {
 	case prev == nil:
 		c.global.Insert(sym)
-		c.info.defs[fd] = sym
+		c.info.defs[sym.Decl] = sym
 
 	case prev.Kind != SymFunc:
-		c.errorf(fd.Span(), "%q is already declared as a %s", fd.Name, prev.Kind)
-		c.notef(prev.Span, "previous declaration of %q is here", fd.Name)
+		c.errorf(sym.Span, "%q is already declared as a %s", sym.Name, prev.Kind)
+		c.notef(prev.Span, "previous declaration of %q is here", sym.Name)
 
 	default:
-		c.errorf(fd.Span(), "function %q is already defined", fd.Name)
-		c.notef(prev.Span, "previous definition of %q is here", fd.Name)
+		c.errorf(sym.Span, "function %q is already defined", sym.Name)
+		c.notef(prev.Span, "previous definition of %q is here", sym.Name)
 	}
 }
 

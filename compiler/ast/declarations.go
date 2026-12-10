@@ -103,3 +103,97 @@ func (d *FunctionDeclaration) String() string {
 		d.ReturnType.String(), bodyStr,
 	)
 }
+
+// ExternDeclaration is the AST node for an extern function declaration.
+//
+// It has no body: the function is only declared in LLVM and its
+// implementation comes from a C object / library that must be linked
+// with a `link` directive.
+//
+// CName is optional: when empty, Name is used as the LLVM/C symbol.
+type ExternDeclaration struct {
+	Meta
+	CName      string
+	Name       string
+	Parameters []*FunctionParameter
+	ReturnType Type
+}
+
+func (d *ExternDeclaration) Declaration() {}
+func (d *ExternDeclaration) String() string {
+	var sb strings.Builder
+	for i, p := range d.Parameters {
+		if i != 0 {
+			sb.WriteString("; ")
+		}
+		sb.WriteString(p.String())
+	}
+	cname := ""
+	if d.CName != "" {
+		cname = fmt.Sprintf("%q ", d.CName)
+	}
+	return fmt.Sprintf(
+		"extern %sfn %s(%s) -> %s;",
+		cname, d.Name, sb.String(), d.ReturnType.String(),
+	)
+}
+
+type LinkKind int
+
+const (
+	// LinkFile is `link "file.ext";`: the path must have a supported
+	// extension (validated by the parser).
+	LinkFile LinkKind = iota
+
+	// LinkFileForced is `link file "path";`: no extension check, the
+	// path is passed to the linker as-is.
+	LinkFileForced
+
+	// LinkPath is `link path "dir";`: adds a library search directory
+	// (clang -L<dir>).
+	LinkPath
+
+	// LinkFlags is `link flag ["f1", "f2"];`: passes flags to the
+	// linker driver (clang).
+	LinkFlags
+)
+
+// LinkDeclaration is the AST node for a link directive.
+//
+// Only the field matching Kind is meaningful:
+//
+//	LinkFile, LinkFileForced -> File
+//	LinkPath                 -> Path
+//	LinkFlags                -> Flags
+type LinkDeclaration struct {
+	Meta
+	Kind  LinkKind
+	File  string
+	Path  string
+	Flags []string
+}
+
+func (d *LinkDeclaration) Declaration() {}
+
+func (d *LinkDeclaration) String() string {
+	switch d.Kind {
+	case LinkFile:
+		return fmt.Sprintf("link %q;", d.File)
+	case LinkFileForced:
+		return fmt.Sprintf("link file %q;", d.File)
+	case LinkPath:
+		return fmt.Sprintf("link path %q;", d.Path)
+	case LinkFlags:
+		var sb strings.Builder
+		sb.WriteString("link flag [")
+		for i, f := range d.Flags {
+			if i != 0 {
+				sb.WriteString(", ")
+			}
+			sb.WriteString(fmt.Sprintf("%q", f))
+		}
+		sb.WriteString("];")
+		return sb.String()
+	}
+	return "link <unknown>;"
+}

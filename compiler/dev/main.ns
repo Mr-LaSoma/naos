@@ -1,30 +1,7 @@
-// - togliere annotations
-// - aggiungere extern e link
-//
-//
-//
-// - aggiungere i puntatori a valori costanti (*const int)
-//
-// - aggiungere il tipo array ([N]int)
-// - aggiungere il tipo arrptr ([*]int)
-// - aggiungere regola per ptr ad arr, no const dopo * (*const [2]int <- no senso *[2]const int <- senso)
-// 
-// - aggiungere generic (dispatching tipi)
-//
-// - aggiungere struct basiche (struct { A int, const B int} )
-// - metodi di type struct dentro struct {...}
-// - metodi di istanza primo valore con tipo self (fn a(b self))
-//
-// - INTERFACCE DA VEDERE DOPO
-// FEATURE OPZIONALI
-//
-//    rendere le annotazioni delle specie di proc-macro di rust
-//    - aggiungere generici dinamici (dyn trait in rust)
-//
+link "test.c";
 
-type A <= int;
+extern "c_main" my_c_function() -> int;
 
 fn main() -> int {
-    var x <- A(1);
-    return int(x + A(2)); // testolo
+    return my_c_function();
 }
