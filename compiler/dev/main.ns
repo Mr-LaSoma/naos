@@ -2,8 +2,10 @@ link "test.c";
 
 extern "c_main" my_c_function() -> int;
 
+const x [3]int;
+const y [*]int;
 
 fn main() -> int {
-    var x <- [1, 2, 3];
+    var y <- x;
     return my_c_function();
 }

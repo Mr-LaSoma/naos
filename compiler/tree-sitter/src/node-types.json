@@ -60,6 +60,10 @@
             "named": true
           },
           {
+            "type": "arrayptr_type",
+            "named": true
+          },
+          {
             "type": "builtin_type",
             "named": true
           },
@@ -83,6 +87,42 @@
         "types": [
           {
             "type": "integer_literal",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "arrayptr_type",
+    "named": true,
+    "fields": {
+      "element": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "array_type",
+            "named": true
+          },
+          {
+            "type": "arrayptr_type",
+            "named": true
+          },
+          {
+            "type": "builtin_type",
+            "named": true
+          },
+          {
+            "type": "function_type",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "pointer_type",
             "named": true
           }
         ]
@@ -395,6 +435,10 @@
             "named": true
           },
           {
+            "type": "arrayptr_type",
+            "named": true
+          },
+          {
             "type": "builtin_type",
             "named": true
           },
@@ -496,6 +540,10 @@
         "types": [
           {
             "type": "array_type",
+            "named": true
+          },
+          {
+            "type": "arrayptr_type",
             "named": true
           },
           {
@@ -661,6 +709,10 @@
             "named": true
           },
           {
+            "type": "arrayptr_type",
+            "named": true
+          },
+          {
             "type": "builtin_type",
             "named": true
           },
@@ -710,6 +762,10 @@
         "types": [
           {
             "type": "array_type",
+            "named": true
+          },
+          {
+            "type": "arrayptr_type",
             "named": true
           },
           {
@@ -771,6 +827,10 @@
             "named": true
           },
           {
+            "type": "arrayptr_type",
+            "named": true
+          },
+          {
             "type": "builtin_type",
             "named": true
           },
@@ -800,6 +860,10 @@
         "types": [
           {
             "type": "array_type",
+            "named": true
+          },
+          {
+            "type": "arrayptr_type",
             "named": true
           },
           {
@@ -936,6 +1000,10 @@
         "types": [
           {
             "type": "array_type",
+            "named": true
+          },
+          {
+            "type": "arrayptr_type",
             "named": true
           },
           {
@@ -1079,6 +1147,10 @@
             "named": true
           },
           {
+            "type": "arrayptr_type",
+            "named": true
+          },
+          {
             "type": "builtin_type",
             "named": true
           },
@@ -1188,6 +1260,10 @@
         "types": [
           {
             "type": "array_type",
+            "named": true
+          },
+          {
+            "type": "arrayptr_type",
             "named": true
           },
           {

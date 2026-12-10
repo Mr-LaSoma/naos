@@ -22,6 +22,17 @@ export const RULE_TYPES = {
         field('inner', $._type),
     ),
 
+  // Array pointer type: "[*]T". Semantically a pointer that allows
+    // pointer arithmetic, to an array of unknown size. It is a distinct
+    // type from both "*T" and "*[N]T": the difference is semantic (the
+    // types allow different operations), not representation.
+    arrayptr_type: $ => seq(
+        '[',
+        '*',
+        ']',
+        field('element', $._type),
+    ),
+
     // Sized array type: "[N]T". N is an integer literal; T is any type.
     // The array owns its storage inline (like int[N] in C).
     array_type: $ => seq(
@@ -57,5 +68,6 @@ export const RULE_TYPES = {
         $.pointer_type,
         $.function_type,
         $.array_type,
+        $.arrayptr_type,
     ),
 }

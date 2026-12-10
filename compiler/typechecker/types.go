@@ -110,6 +110,16 @@ type Pointer struct {
 
 func (p *Pointer) String() string { return "*" + p.Inner.String() }
 
+// ArrayPtr is the type of an array pointer, written as "[*]T" in the
+// source. It is a distinct type from both "*T" (no arithmetic allowed)
+// and "*[N]T" (a pointer to a sized array; taking the address of an
+// [N]T gives *[N]T, not [*]T).
+type ArrayPtr struct {
+	Elem Type
+}
+
+func (a *ArrayPtr) String() string { return "[*]" + a.Elem.String() }
+
 // Array is the type of a sized array, written as "[N]T" in the source.
 // The array owns its storage inline.
 type Array struct {
@@ -178,6 +188,10 @@ func Identical(a, b Type) bool {
 	case *Pointer:
 		y, ok := b.(*Pointer)
 		return ok && Identical(x.Inner, y.Inner)
+
+	case *ArrayPtr:
+		y, ok := b.(*ArrayPtr)
+		return ok && Identical(x.Elem, y.Elem)
 
 	case *Array:
 		y, ok := b.(*Array)

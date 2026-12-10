@@ -20,6 +20,9 @@ func (g *Gen) llvmType(t typechecker.Type) types.Type {
 	case *typechecker.Pointer:
 		return types.NewPointer(g.llvmType(t.Inner))
 
+	case *typechecker.ArrayPtr:
+		return types.NewPointer(g.llvmType(t.Elem))
+
 	case *typechecker.Array:
 		return types.NewArray(uint64(t.Len), g.llvmType(t.Elem))
 

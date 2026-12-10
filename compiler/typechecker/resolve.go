@@ -37,6 +37,13 @@ func (c *Checker) resolveType(t ast.Type) Type {
 		}
 		return &Pointer{Inner: inner}
 
+	case *ast.ArrayPtrType:
+		elem := c.resolveStorageType(t.Elem)
+		if elem == Invalid {
+			return Invalid
+		}
+		return &ArrayPtr{Elem: elem}
+
 	case *ast.ArrayType:
 		elem := c.resolveStorageType(t.Elem)
 		if elem == Invalid {

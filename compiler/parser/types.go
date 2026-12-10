@@ -47,6 +47,24 @@ func (p *Parser) parsePointerType(node *ts.Node) ast.Node {
 	}
 }
 
+// parseArrayPtrType parses "[*]T". T is any type.
+func (p *Parser) parseArrayPtrType(node *ts.Node) ast.Node {
+	elemNode := node.ChildByFieldName("element")
+	if elemNode == nil {
+		p.ctx.Errorf(diag.KindInternal, node, "array pointer type without element type")
+		return nil
+	}
+	elem := p.parseGenericType(elemNode)
+	if elem == nil {
+		return nil
+	}
+
+	return &ast.ArrayPtrType{
+		Meta: ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
+		Elem: elem,
+	}
+}
+
 // parseArrayType parses "[N]T". N is an integer literal, T is any type.
 // The size must fit in int; negative sizes are impossible in the
 // grammar (integer_literal has no sign), but we still check for safety.

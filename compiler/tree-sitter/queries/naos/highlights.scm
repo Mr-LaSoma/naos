@@ -50,9 +50,13 @@
 (bool_literal)    @boolean
 (string_literal)  @string
 
-;; Array literal brackets: punctuation already captured above.
-;; Element types in array_type:
+;; ------------------------------------------------------------
+;; Arrays / array pointers: element type
+;; ------------------------------------------------------------
 (array_type
+  element: (identifier) @type)
+
+(arrayptr_type
   element: (identifier) @type)
 
 ;; ------------------------------------------------------------

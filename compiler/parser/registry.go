@@ -60,6 +60,7 @@ func init() {
 		"identifier":    (*Parser).parseWordType,
 		"pointer_type":  (*Parser).parsePointerType,
 		"array_type":    (*Parser).parseArrayType,
+		"arrayptr_type": (*Parser).parseArrayPtrType,
 		"function_type": (*Parser).parseFunctionType,
 	}
 }
