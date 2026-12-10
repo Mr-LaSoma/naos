@@ -16,11 +16,17 @@ func (g *Gen) llvmType(t typechecker.Type) types.Type {
 	switch t := t.(type) {
 	case *typechecker.Basic:
 		return g.llvmBasic(t)
+
 	case *typechecker.Pointer:
 		return types.NewPointer(g.llvmType(t.Inner))
+
+	case *typechecker.Array:
+		return types.NewArray(uint64(t.Len), g.llvmType(t.Elem))
+
 	case *typechecker.NamedType:
 		// a new type has the same LLVM representation as its base type
 		return g.llvmType(t.Base)
+
 	case *typechecker.Signature:
 		return types.NewPointer(g.llvmFuncType(t))
 	}
@@ -113,6 +119,24 @@ func (g *Gen) genConstExpr(e ast.Expression, info *typechecker.Info) constant.Co
 
 	case *ast.BoolExpression:
 		return constant.NewBool(e.Value)
+
+	case *ast.ArrayExpression:
+		arrT, ok := g.llvmType(info.TypeOf(e)).(*types.ArrayType)
+		if !ok {
+			return nil
+		}
+		if len(e.Elements) == 0 {
+			return constant.NewZeroInitializer(arrT)
+		}
+		elems := make([]constant.Constant, len(e.Elements))
+		for i, el := range e.Elements {
+			c := g.genConstExpr(el, info)
+			if c == nil {
+				return nil
+			}
+			elems[i] = c
+		}
+		return constant.NewArray(arrT, elems...)
 
 	case *ast.WordExpression:
 		// a reference to another global variable / constant

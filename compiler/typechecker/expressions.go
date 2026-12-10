@@ -32,6 +32,9 @@ func (c *Checker) inferExprInner(e ast.Expression, hint Type) Type {
 	case *ast.WordExpression:
 		return c.inferWord(e)
 
+	case *ast.ArrayExpression:
+		return c.inferArray(e, hint)
+
 	case *ast.FunctionCallExpression:
 		return c.inferCall(e)
 
@@ -150,6 +153,57 @@ func (c *Checker) inferWord(e *ast.WordExpression) Type {
 		c.errorf(e.Span(), "%q is a %s, not a value", e.Name, sym.Kind)
 	}
 	return Invalid
+}
+
+// +---------------+
+// | Array literal |
+// +---------------+
+
+// inferArray checks an array literal "[e1, e2, ...]".
+// The hint, when it is an array type, drives both the expected length
+// and the element type. Without an array hint:
+//   - the length is the number of elements
+//   - the element type comes from the first element (with no hint),
+//     and every other element must be assignable to it
+//
+// An empty literal requires an array hint to infer the element type.
+func (c *Checker) inferArray(e *ast.ArrayExpression, hint Type) Type {
+	var elemHint Type
+	expectedLen := -1
+
+	if arr, ok := hint.(*Array); ok {
+		elemHint = arr.Elem
+		expectedLen = arr.Len
+	}
+
+	n := len(e.Elements)
+
+	if n == 0 {
+		if expectedLen != 0 || elemHint == nil {
+			c.errorf(e.Span(),
+				"cannot infer the element type of an empty array literal; annotate the type")
+			return Invalid
+		}
+		return &Array{Len: 0, Elem: elemHint}
+	}
+
+	if expectedLen >= 0 && expectedLen != n {
+		c.errorf(e.Span(),
+			"array literal has %d element(s), but the expected type has %d", n, expectedLen)
+		return Invalid
+	}
+
+	elemType := c.inferValue(e.Elements[0], elemHint)
+	if elemType == Invalid {
+		return Invalid
+	}
+
+	for i, el := range e.Elements[1:] {
+		c.checkAssignable(el, elemType)
+		_ = i
+	}
+
+	return &Array{Len: n, Elem: elemType}
 }
 
 // +---------------+

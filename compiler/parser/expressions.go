@@ -73,6 +73,24 @@ func (p *Parser) parseParenthesizedExpression(node *ts.Node) ast.Node {
 	return p.parseGenericExpression(inner)
 }
 
+// parseArrayExpression parses an array literal "[e1, e2, ...]".
+// The element type and length are checked by the typechecker; here we
+// only build the list of elements.
+func (p *Parser) parseArrayExpression(node *ts.Node) ast.Node {
+	elements := []ast.Expression{}
+	for _, elemNode := range nonCommentNamedChildren(node) {
+		e := p.parseGenericExpression(elemNode)
+		if e == nil {
+			return nil
+		}
+		elements = append(elements, e)
+	}
+	return &ast.ArrayExpression{
+		Meta:     ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
+		Elements: elements,
+	}
+}
+
 // parseFunctionCallArguments parses a "function_call_argument_list".
 //
 // Comments are extras and are skipped. If a comma-separated list

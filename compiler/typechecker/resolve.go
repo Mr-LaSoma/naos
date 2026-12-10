@@ -37,6 +37,13 @@ func (c *Checker) resolveType(t ast.Type) Type {
 		}
 		return &Pointer{Inner: inner}
 
+	case *ast.ArrayType:
+		elem := c.resolveStorageType(t.Elem)
+		if elem == Invalid {
+			return Invalid
+		}
+		return &Array{Len: t.Len, Elem: elem}
+
 	case *ast.FunctionType:
 		params := make([]Type, 0, len(t.Params))
 		for _, pt := range t.Params {

@@ -47,6 +47,7 @@ func init() {
 		"float_literal":            (*Parser).parseFloatLiteral,
 		"bool_literal":             (*Parser).parseBoolLiteral,
 		"identifier":               (*Parser).parseWordExpression,
+		"array_expression":         (*Parser).parseArrayExpression,
 		"function_call_expression": (*Parser).parseFunctionCallExpression,
 		"binary_expression":        (*Parser).parseBinaryExpression,
 		"parenthesized_expression": (*Parser).parseParenthesizedExpression,
@@ -58,6 +59,7 @@ func init() {
 		"builtin_type":  (*Parser).parseBuiltinType,
 		"identifier":    (*Parser).parseWordType,
 		"pointer_type":  (*Parser).parsePointerType,
+		"array_type":    (*Parser).parseArrayType,
 		"function_type": (*Parser).parseFunctionType,
 	}
 }

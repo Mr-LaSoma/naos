@@ -11,6 +11,7 @@ export const RULE_EXPRESSIONS = {
         $.binary_expression,
         $.parenthesized_expression,
         $.unary_expression,
+        $.array_expression,
     ),
 
     // +---------------+
@@ -36,6 +37,23 @@ export const RULE_EXPRESSIONS = {
             true,
         )),
         ')',
+    ),
+
+    // +------------------+
+    // | Array Literal    |
+    // +------------------+
+
+    // "[e1, e2, ...]". The length is the number of elements; the
+    // element type follows the normal literal inference rules (int by
+    // default, or the hint from the surrounding context).
+    array_expression: $ => seq(
+        '[',
+        optional(separatedBy(
+            field('element', $._expression),
+            ',',
+            true,
+        )),
+        ']',
     ),
 
     // +------------------+

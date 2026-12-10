@@ -49,6 +49,27 @@ type WordExpression struct {
 func (e *WordExpression) Expression()    {}
 func (e *WordExpression) String() string { return e.Name }
 
+// ArrayExpression is an array literal "[e1, e2, ...]".
+type ArrayExpression struct {
+	Meta
+	Elements []Expression
+}
+
+func (e *ArrayExpression) Expression() {}
+
+func (e *ArrayExpression) String() string {
+	var sb strings.Builder
+	sb.WriteString("[")
+	for i, el := range e.Elements {
+		if i != 0 {
+			sb.WriteString(", ")
+		}
+		sb.WriteString(el.String())
+	}
+	sb.WriteString("]")
+	return sb.String()
+}
+
 // FunctionCallExpression is a call. It implements both Expression and
 // Statement, so it can be used as a value and as a raw call in a body.
 type FunctionCallExpression struct {

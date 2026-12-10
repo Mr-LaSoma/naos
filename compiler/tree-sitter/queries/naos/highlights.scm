@@ -39,8 +39,8 @@
 ;; Punctuation
 ;; ------------------------------------------------------------
 ["(" ")" "{" "}"] @punctuation.bracket
-[";" ","]          @punctuation.delimiter
 ["[" "]"]          @punctuation.bracket
+[";" ","]          @punctuation.delimiter
 
 ;; ------------------------------------------------------------
 ;; Literals
@@ -49,6 +49,11 @@
 (float_literal)   @number.float
 (bool_literal)    @boolean
 (string_literal)  @string
+
+;; Array literal brackets: punctuation already captured above.
+;; Element types in array_type:
+(array_type
+  element: (identifier) @type)
 
 ;; ------------------------------------------------------------
 ;; Identifiers (generic default)
@@ -83,7 +88,7 @@
   return_type: (identifier) @type)
 
 ;; ------------------------------------------------------------
-;; Directives: `kind` and `extern` string are highlighted
+;; Directives
 ;; ------------------------------------------------------------
 (link_declaration
   kind: (identifier) @keyword.directive)
@@ -92,7 +97,7 @@
   c_name: (string_literal) @string)
 
 ;; ------------------------------------------------------------
-;; User-defined types in signatures and declarations
+;; User-defined types
 ;; ------------------------------------------------------------
 (var_declaration
   type: (identifier) @type)

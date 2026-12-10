@@ -1,6 +1,7 @@
 package typechecker
 
 import (
+	"fmt"
 	"math/big"
 	"strings"
 )
@@ -109,6 +110,17 @@ type Pointer struct {
 
 func (p *Pointer) String() string { return "*" + p.Inner.String() }
 
+// Array is the type of a sized array, written as "[N]T" in the source.
+// The array owns its storage inline.
+type Array struct {
+	Len  int
+	Elem Type
+}
+
+func (a *Array) String() string {
+	return fmt.Sprintf("[%d]%v", a.Len, a.Elem)
+}
+
 // NamedType is a user-defined type created with "type B <= T" (new type).
 // It is a distinct type from its base T: a value of type B is not
 // interchangeable with a value of type T without an explicit conversion.
@@ -166,6 +178,10 @@ func Identical(a, b Type) bool {
 	case *Pointer:
 		y, ok := b.(*Pointer)
 		return ok && Identical(x.Inner, y.Inner)
+
+	case *Array:
+		y, ok := b.(*Array)
+		return ok && x.Len == y.Len && Identical(x.Elem, y.Elem)
 
 	case *NamedType:
 		y, ok := b.(*NamedType)

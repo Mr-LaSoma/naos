@@ -1,6 +1,9 @@
 package ast
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 // InferredType is the type of a declaration that has no explicit type
 // (":="); it is resolved later by the typechecker.
@@ -35,6 +38,19 @@ type PointerType struct {
 
 func (t *PointerType) Type()          {}
 func (t *PointerType) String() string { return "*" + t.Inner.String() }
+
+// ArrayType is a sized array type, written as "[N]T".
+// N is the number of elements; the array owns its storage inline.
+type ArrayType struct {
+	Meta
+	Len  int
+	Elem Type
+}
+
+func (t *ArrayType) Type() {}
+func (t *ArrayType) String() string {
+	return fmt.Sprintf("[%d]%v", t.Len, t.Elem)
+}
 
 // FunctionType is a first-class function type: "fn(T1, T2) -> R".
 // A value of this type is a pointer to a function.

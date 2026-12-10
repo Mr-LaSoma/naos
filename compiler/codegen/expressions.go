@@ -27,6 +27,9 @@ func (g *Gen) genExpr(e ast.Expression, info *typechecker.Info) value.Value {
 	case *ast.ZeroValueExpression:
 		return constant.NewZeroInitializer(g.llvmType(info.TypeOf(e)))
 
+	case *ast.ArrayExpression:
+		return g.genArrayLiteral(e, info)
+
 	case *ast.WordExpression:
 		return g.genWord(e, info)
 
@@ -74,6 +77,31 @@ func (g *Gen) genFloatLiteral(e *ast.FloatExpression, info *typechecker.Info) va
 		return constant.NewUndef(t)
 	}
 	return c
+}
+
+// genArrayLiteral emits an array literal.
+//
+// If every element is a compile-time constant, a constant array is
+// emitted directly. Otherwise the value is built at runtime with a
+// chain of insertelement, starting from undef.
+func (g *Gen) genArrayLiteral(e *ast.ArrayExpression, info *typechecker.Info) value.Value {
+	t := g.llvmType(info.TypeOf(e))
+	arrT, ok := t.(*types.ArrayType)
+	if !ok {
+		g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "array literal has non-array type %v", t)
+		return constant.NewUndef(t)
+	}
+
+	if c := g.genConstExpr(e, info); c != nil {
+		return c
+	}
+
+	var result value.Value = constant.NewUndef(arrT)
+	for i, el := range e.Elements {
+		v := g.genExpr(el, info)
+		result = g.entry.NewInsertValue(result, v, uint64(i))
+	}
+	return result
 }
 
 // genWord resolves an identifier to its value: a function is used

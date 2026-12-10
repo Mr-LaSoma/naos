@@ -1,6 +1,10 @@
 package parser
 
 import (
+	"math"
+	"math/big"
+	"strings"
+
 	"github.com/Mr-LaSoma/naos-scuola/ast"
 	"github.com/Mr-LaSoma/naos-scuola/diag"
 	ts "github.com/tree-sitter/go-tree-sitter"
@@ -40,6 +44,49 @@ func (p *Parser) parsePointerType(node *ts.Node) ast.Node {
 	return &ast.PointerType{
 		Meta:  ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
 		Inner: innerType,
+	}
+}
+
+// parseArrayType parses "[N]T". N is an integer literal, T is any type.
+// The size must fit in int; negative sizes are impossible in the
+// grammar (integer_literal has no sign), but we still check for safety.
+func (p *Parser) parseArrayType(node *ts.Node) ast.Node {
+	sizeNode := node.ChildByFieldName("size")
+	if sizeNode == nil {
+		p.ctx.Errorf(diag.KindInternal, node, "array type without size")
+		return nil
+	}
+
+	sizeStr := strings.ReplaceAll(sizeNode.Utf8Text(p.ctx.Src.Bytes()), "_", "")
+	v, ok := new(big.Int).SetString(sizeStr, 0)
+	if !ok {
+		p.ctx.Errorf(diag.KindSyntax, sizeNode, "invalid array size %q", sizeStr)
+		return nil
+	}
+	if !v.IsInt64() || v.Int64() > int64(math.MaxInt) {
+		p.ctx.Errorf(diag.KindSemantic, sizeNode, "array size %q is too large", sizeStr)
+		return nil
+	}
+	size := int(v.Int64())
+	if size < 0 {
+		p.ctx.Errorf(diag.KindSemantic, sizeNode, "array size cannot be negative")
+		return nil
+	}
+
+	elemNode := node.ChildByFieldName("element")
+	if elemNode == nil {
+		p.ctx.Errorf(diag.KindInternal, node, "array type without element type")
+		return nil
+	}
+	elem := p.parseGenericType(elemNode)
+	if elem == nil {
+		return nil
+	}
+
+	return &ast.ArrayType{
+		Meta: ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
+		Len:  size,
+		Elem: elem,
 	}
 }
 

@@ -22,6 +22,15 @@ export const RULE_TYPES = {
         field('inner', $._type),
     ),
 
+    // Sized array type: "[N]T". N is an integer literal; T is any type.
+    // The array owns its storage inline (like int[N] in C).
+    array_type: $ => seq(
+        '[',
+        field('size', $.integer_literal),
+        ']',
+        field('element', $._type),
+    ),
+
     // First-class function type: "fn(T1, T2) -> R".
     // A value of this type is a pointer to a function.
     function_type: $ => seq(
@@ -47,5 +56,6 @@ export const RULE_TYPES = {
         $.identifier,
         $.pointer_type,
         $.function_type,
+        $.array_type,
     ),
 }
