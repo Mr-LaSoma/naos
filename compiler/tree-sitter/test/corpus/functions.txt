@@ -2,15 +2,13 @@
 Functions Test
 ==============
 
-fn x() -> void ---
-fn x(a i8) -> void ---
-fn x(a i8, b i8) -> void ---
+fn x() -> void {}
+fn x(a i8) -> void {}
+fn x(a i8, b i8) -> void {}
 fn x(
     a i8,
     b i8,
-) -> void ---
-
-fn x() -> void {}
+) -> void {}
 
 ---
 
@@ -18,24 +16,16 @@ fn x() -> void {}
     (function_declaration
         name: (identifier)
         parameters: (function_declaration_param_list)
-        return_type: (builtin_type))
+        return_type: (builtin_type)
+        body: (block_statement))
     (function_declaration
         name: (identifier)
         parameters: (function_declaration_param_list
             parameter: (function_declaration_param
                 name: (identifier)
                 type: (builtin_type)))
-        return_type: (builtin_type))
-    (function_declaration
-        name: (identifier)
-        parameters: (function_declaration_param_list
-            parameter: (function_declaration_param
-                name: (identifier)
-                type: (builtin_type))
-            parameter: (function_declaration_param
-                name: (identifier)
-                type: (builtin_type)))
-        return_type: (builtin_type))
+        return_type: (builtin_type)
+        body: (block_statement))
     (function_declaration
         name: (identifier)
         parameters: (function_declaration_param_list
@@ -45,9 +35,16 @@ fn x() -> void {}
             parameter: (function_declaration_param
                 name: (identifier)
                 type: (builtin_type)))
-        return_type: (builtin_type))
+        return_type: (builtin_type)
+        body: (block_statement))
     (function_declaration
         name: (identifier)
-        parameters: (function_declaration_param_list)
+        parameters: (function_declaration_param_list
+            parameter: (function_declaration_param
+                name: (identifier)
+                type: (builtin_type))
+            parameter: (function_declaration_param
+                name: (identifier)
+                type: (builtin_type)))
         return_type: (builtin_type)
         body: (block_statement)))

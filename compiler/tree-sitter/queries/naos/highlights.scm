@@ -1,8 +1,5 @@
 ;; ============================================================
 ;; Naos syntax highlighting (tree-sitter)
-;;
-;; Capture names follow the nvim-treesitter conventions so that
-;; every color scheme picks them up automatically.
 ;; ============================================================
 
 ;; ------------------------------------------------------------
@@ -41,7 +38,6 @@
 ;; ------------------------------------------------------------
 ["(" ")" "{" "}"] @punctuation.bracket
 [";" ","]          @punctuation.delimiter
-"---"              @punctuation.special   ; bodyless function marker
 
 ;; ------------------------------------------------------------
 ;; Literals
@@ -75,22 +71,6 @@
 
 (function_declaration
   return_type: (identifier) @type)
-
-;; ------------------------------------------------------------
-;; Annotations (@inline, @extern, @builtin, ...)
-;; ------------------------------------------------------------
-(annotation
-  "@" @attribute
-  name: (identifier) @attribute)
-
-(annotation_argument
-  name: (identifier) @variable.parameter)
-
-(annotation_argument
-  "=" @operator)
-
-(annotation_argument
-  value: (string_literal) @string)
 
 ;; ------------------------------------------------------------
 ;; User-defined types in signatures and declarations

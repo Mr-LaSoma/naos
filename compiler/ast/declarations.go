@@ -2,7 +2,6 @@ package ast
 
 import (
 	"fmt"
-	"sort"
 	"strings"
 )
 
@@ -73,25 +72,18 @@ func (p *FunctionParameter) String() string {
 
 // FunctionDeclaration is the AST node for a function declaration.
 //
-// A function may or may not have a body: the bodyless form is used by
-// annotations such as @extern.
+// Every function has a body: annotations (which used to enable the
+// bodyless form) have been removed from the language.
 type FunctionDeclaration struct {
 	Meta
-	Name        string
-	Parameters  []*FunctionParameter
-	ReturnType  Type
-	Body        *BodyBlock
-	Annotations []*Annotation
+	Name       string
+	Parameters []*FunctionParameter
+	ReturnType Type
+	Body       *BodyBlock
 }
 
 func (d *FunctionDeclaration) Declaration() {}
 func (d *FunctionDeclaration) String() string {
-	var sbA strings.Builder
-	for _, ann := range d.Annotations {
-		sbA.WriteString(ann.String())
-		sbA.WriteString("\n")
-	}
-
 	var sb strings.Builder
 	for i, p := range d.Parameters {
 		if i != 0 {
@@ -100,38 +92,14 @@ func (d *FunctionDeclaration) String() string {
 		sb.WriteString(p.String())
 	}
 
-	bodyStr := "---"
+	bodyStr := "<no body>"
 	if d.Body != nil {
 		bodyStr = d.Body.String()
 	}
 
 	return fmt.Sprintf(
-		"%sfn %s(%s) -> %s %s",
-		sbA.String(), d.Name, sb.String(),
+		"fn %s(%s) -> %s %s",
+		d.Name, sb.String(),
 		d.ReturnType.String(), bodyStr,
 	)
-}
-
-// Annotation is a metadata annotation applied to a function,
-// written with "@" before it (e.g. "@inline", "@extern(file = \"f.c\")").
-type Annotation struct {
-	Meta
-	Name string
-	Args map[string]string
-}
-
-func (a *Annotation) String() string {
-	if len(a.Args) == 0 {
-		return "@" + a.Name
-	}
-	keys := make([]string, 0, len(a.Args))
-	for k := range a.Args {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	parts := make([]string, 0, len(keys))
-	for _, k := range keys {
-		parts = append(parts, fmt.Sprintf("%s = %q", k, a.Args[k]))
-	}
-	return "@" + a.Name + "(" + strings.Join(parts, ", ") + ")"
 }

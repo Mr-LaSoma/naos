@@ -9,12 +9,6 @@ import (
 // +-------------------+
 
 // collectTypes declares every type of the file (aliases and new types).
-// It runs before collectFunctions so that function signatures and global
-// variables can already refer to user defined types.
-//
-// NOTE: types are resolved in source order, so a type can only refer to
-// types declared before it (forward references between types are not
-// supported yet).
 func (c *Checker) collectTypes(f *ast.File) {
 	for _, d := range f.Declarations {
 		if td, ok := d.(*ast.TypeDeclaration); ok {
@@ -33,7 +27,7 @@ func (c *Checker) collectTypes(f *ast.File) {
 func (c *Checker) declareType(td *ast.TypeDeclaration) {
 	base := c.resolveType(td.Type)
 	if base == Invalid {
-		return // the error was already reported by resolveType
+		return
 	}
 
 	var t Type
@@ -65,28 +59,6 @@ func (c *Checker) declareType(td *ast.TypeDeclaration) {
 // | Pass 1: function headers |
 // +--------------------------+
 
-// requiresBody reports whether a function must have a body.
-//
-// A function is allowed to be bodyless ("fn f() -> void ---") only when
-// at least one of its annotations either forbids a body (@extern) or
-// explicitly allows bodyless-ness (@builtin). Any other bodyless
-// function is an error.
-func requiresBody(fd *ast.FunctionDeclaration) bool {
-	if fd.Body != nil {
-		return false
-	}
-	for _, ann := range fd.Annotations {
-		spec, ok := knownAnnotations[ann.Name]
-		if !ok {
-			continue
-		}
-		if spec.ForbidsBody || spec.AllowsBodyless {
-			return false
-		}
-	}
-	return true
-}
-
 // collectFunctions declares every function of the file with its
 // signature, without looking at the bodies.
 func (c *Checker) collectFunctions(f *ast.File) {
@@ -98,8 +70,6 @@ func (c *Checker) collectFunctions(f *ast.File) {
 }
 
 // buildSignature resolves the types of a function header.
-// It always returns a signature (with Invalid where needed) so the
-// function stays callable and errors don't cascade.
 func (c *Checker) buildSignature(fd *ast.FunctionDeclaration) *Signature {
 	sig := &Signature{}
 	seen := map[string]bool{}
@@ -126,18 +96,10 @@ func (c *Checker) buildSignature(fd *ast.FunctionDeclaration) *Signature {
 }
 
 // declareFunction binds a function in the global scope.
-//
-// A function without a body is an error unless an annotation explicitly
-// allows it (see requiresBody); it is declared anyway, so calls to it
-// are still checked against its signature.
 func (c *Checker) declareFunction(fd *ast.FunctionDeclaration) {
-	c.checkAnnotations(fd)
-
-	if requiresBody(fd) {
-		c.errorf(fd.Span(),
-			"function %q has no body (bodyless functions are reserved for @extern / @builtin)",
-			fd.Name,
-		)
+	// Grammar guarantees a body; keep a safety check.
+	if fd.Body == nil {
+		c.errorf(fd.Span(), "function %q has no body", fd.Name)
 	}
 
 	sig := c.buildSignature(fd)
@@ -163,7 +125,6 @@ func (c *Checker) declareFunction(fd *ast.FunctionDeclaration) {
 // | Pass 2: variables |
 // +-------------------+
 
-// checkGlobals checks global variables and constants, in order.
 func (c *Checker) checkGlobals(f *ast.File) {
 	for _, d := range f.Declarations {
 		switch d := d.(type) {
@@ -184,20 +145,20 @@ func (c *Checker) checkVariable(
 	node ast.Node, name string, astType ast.Type,
 	value ast.Expression, kind SymbolKind, strict bool,
 ) {
-	declared := c.resolveStorageType(astType) // nil means "infer it"
+	declared := c.resolveStorageType(astType)
 
 	var t Type
 	_, zero := value.(*ast.ZeroValueExpression)
 
 	switch {
 	case declared != nil && zero:
-		t = declared // `var x: i8;`
+		t = declared
 		c.info.types[value] = t
 	case declared != nil:
 		c.checkAssignable(value, declared)
 		t = declared
 	default:
-		t = c.inferValue(value, nil) // `var x := value;`
+		t = c.inferValue(value, nil)
 	}
 
 	sym := &Symbol{Name: name, Kind: kind, Type: t, Decl: node, Span: node.Span()}
@@ -216,7 +177,6 @@ func (c *Checker) checkFunctionBodies(f *ast.File) {
 			continue
 		}
 
-		// skip rejected redefinitions
 		sym := c.info.defs[fd]
 		if sym == nil || sym.Decl != ast.Node(fd) {
 			continue
@@ -231,8 +191,6 @@ func (c *Checker) checkFunctionBody(fd *ast.FunctionDeclaration, sym *Symbol) {
 	c.fn = &funcState{sig: sig, sym: sym}
 	defer func() { c.fn = nil }()
 
-	// parameters live in their own scope; the body gets a nested one,
-	// so `var a` inside the body can shadow a parameter `a`.
 	c.pushScope()
 	defer c.popScope()
 

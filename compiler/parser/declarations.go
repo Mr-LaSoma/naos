@@ -73,8 +73,8 @@ func (p *Parser) parseConstDeclaration(node *ts.Node) ast.Node {
 
 // parseFunctionParameters parses a "function_declaration_param_list".
 //
-// Comments (extras) are skipped, so an empty comma-separated list
-// interspersed with comments yields 0 parameters, not a parse error.
+// Comments (extras) are skipped, so a comma-separated list interspersed
+// with comments yields the correct parameter count.
 func (p *Parser) parseFunctionParameters(node *ts.Node) []*ast.FunctionParameter {
 	params := []*ast.FunctionParameter{}
 
@@ -110,8 +110,6 @@ func (p *Parser) parseFunctionParameters(node *ts.Node) []*ast.FunctionParameter
 
 // parseFunctionDeclaration parses a "function_declaration".
 func (p *Parser) parseFunctionDeclaration(node *ts.Node) ast.Node {
-	annotationsNode := node.ChildByFieldName("annotations")
-
 	nameNode := node.ChildByFieldName("name")
 	if nameNode == nil {
 		p.ctx.Errorf(diag.KindSyntax, node, "%s", "expected function name after 'fn'")
@@ -140,26 +138,22 @@ func (p *Parser) parseFunctionDeclaration(node *ts.Node) ast.Node {
 		return nil
 	}
 
-	var bodyBlock *ast.BodyBlock
-	if bodyNode := node.ChildByFieldName("body"); bodyNode != nil {
-		bodyBlock = p.parseBodyBlock(bodyNode)
-		if bodyBlock == nil {
-			return nil
-		}
+	bodyNode := node.ChildByFieldName("body")
+	if bodyNode == nil {
+		p.ctx.Errorf(diag.KindSyntax, node, "%s", "expected function body")
+		return nil
 	}
-
-	var annotations []*ast.Annotation
-	if annotationsNode != nil {
-		annotations = p.parseAnnotations(annotationsNode)
+	bodyBlock := p.parseBodyBlock(bodyNode)
+	if bodyBlock == nil {
+		return nil
 	}
 
 	return &ast.FunctionDeclaration{
-		Meta:        ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
-		Name:        nameNode.Utf8Text(p.ctx.Src.Bytes()),
-		Parameters:  params,
-		ReturnType:  returnType,
-		Body:        bodyBlock,
-		Annotations: annotations,
+		Meta:       ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
+		Name:       nameNode.Utf8Text(p.ctx.Src.Bytes()),
+		Parameters: params,
+		ReturnType: returnType,
+		Body:       bodyBlock,
 	}
 }
 
@@ -192,8 +186,6 @@ func (p *Parser) parseTypeDeclaration(node *ts.Node) ast.Node {
 	} else {
 		// Fallback: scan anonymous children (works even if the Go
 		// binding does not expose the 'op' field on tokens).
-		// Comments are named, so nonCommentChildren already excludes
-		// them; the explicit IsNamed check here is a safety net.
 		for _, child := range nonCommentChildren(node) {
 			if child.IsNamed() {
 				continue
@@ -213,59 +205,4 @@ func (p *Parser) parseTypeDeclaration(node *ts.Node) ast.Node {
 		Type:  declType,
 		Alias: alias,
 	}
-}
-
-// parseAnnotations extracts every "annotation" child of an
-// annotations_list node.
-func (p *Parser) parseAnnotations(node *ts.Node) []*ast.Annotation {
-	var out []*ast.Annotation
-	for _, child := range nonCommentNamedChildren(node) {
-		if ann := p.parseAnnotation(child); ann != nil {
-			out = append(out, ann)
-		}
-	}
-	return out
-}
-
-// parseAnnotation parses a single "annotation" node.
-func (p *Parser) parseAnnotation(node *ts.Node) *ast.Annotation {
-	if node == nil {
-		return nil
-	}
-
-	nameNode := node.ChildByFieldName("name")
-	if nameNode == nil {
-		p.ctx.Errorf(diag.KindSyntax, node, "annotation without name")
-		return nil
-	}
-
-	ann := &ast.Annotation{
-		Meta: ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
-		Name: nameNode.Utf8Text(p.ctx.Src.Bytes()),
-		Args: map[string]string{},
-	}
-
-	argumentListNode := node.ChildByFieldName("arguments")
-	if argumentListNode == nil {
-		return ann
-	}
-
-	for _, child := range nonCommentNamedChildren(argumentListNode) {
-		keyNode := child.ChildByFieldName("name")
-		valNode := child.ChildByFieldName("value")
-		if keyNode == nil || valNode == nil {
-			p.ctx.Errorf(diag.KindSyntax, child, "malformed annotation argument")
-			continue
-		}
-
-		key := keyNode.Utf8Text(p.ctx.Src.Bytes())
-		val := unquote(valNode.Utf8Text(p.ctx.Src.Bytes()))
-		if _, dup := ann.Args[key]; dup {
-			p.ctx.Errorf(diag.KindSyntax, child, "duplicate argument %q in @%s", key, ann.Name)
-			continue
-		}
-		ann.Args[key] = val
-	}
-
-	return ann
 }

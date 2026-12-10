@@ -12,10 +12,8 @@ package parser
 // If parser.c is stale, tests that exercise renamed fields (inner,
 // return_type, op, function_type parameters) will fail with
 // "declaration N out of range" or "want *ast.PointerType, got nil".
-// TestGrammarParserAlignment makes this failure mode explicit.
 
 import (
-	"fmt"
 	"testing"
 
 	"github.com/Mr-LaSoma/naos-scuola/ast"
@@ -26,8 +24,6 @@ import (
 // Helpers
 // ─────────────────────────────────────────────────────────────────────
 
-// parseSrc parses src and returns the AST and the diagnostic context.
-// Diagnostics are collected, never fatal; the caller decides.
 func parseSrc(t *testing.T, src string) (*ast.File, *diag.Ctx) {
 	t.Helper()
 	ctx := &diag.Ctx{Src: diag.NewSource("test.ns", src)}
@@ -35,8 +31,6 @@ func parseSrc(t *testing.T, src string) (*ast.File, *diag.Ctx) {
 	return f, ctx
 }
 
-// mustParse fails the test if parsing produces any diagnostic or a nil
-// AST, and returns the AST.
 func mustParse(t *testing.T, src string) *ast.File {
 	t.Helper()
 	f, ctx := parseSrc(t, src)
@@ -52,7 +46,6 @@ func mustParse(t *testing.T, src string) *ast.File {
 	return f
 }
 
-// mustFail fails the test if parsing does NOT produce any diagnostic.
 func mustFail(t *testing.T, src string) {
 	t.Helper()
 	_, ctx := parseSrc(t, src)
@@ -61,7 +54,6 @@ func mustFail(t *testing.T, src string) {
 	}
 }
 
-// declOf type-asserts the i-th declaration of f to T.
 func declOf[T ast.Declaration](t *testing.T, f *ast.File, i int) T {
 	t.Helper()
 	var zero T
@@ -79,7 +71,6 @@ func declOf[T ast.Declaration](t *testing.T, f *ast.File, i int) T {
 	return v
 }
 
-// stmtOf type-asserts the i-th statement of b to T.
 func stmtOf[T ast.Statement](t *testing.T, b *ast.BodyBlock, i int) T {
 	t.Helper()
 	var zero T
@@ -93,7 +84,6 @@ func stmtOf[T ast.Statement](t *testing.T, b *ast.BodyBlock, i int) T {
 	return v
 }
 
-// exprOf type-asserts e to T.
 func exprOf[T ast.Expression](t *testing.T, e ast.Expression) T {
 	t.Helper()
 	var zero T
@@ -104,7 +94,6 @@ func exprOf[T ast.Expression](t *testing.T, e ast.Expression) T {
 	return v
 }
 
-// typeOf type-asserts ty to T.
 func typeOf[T ast.Type](t *testing.T, ty ast.Type) T {
 	t.Helper()
 	var zero T
@@ -115,7 +104,6 @@ func typeOf[T ast.Type](t *testing.T, ty ast.Type) T {
 	return v
 }
 
-// bodyOf returns the body of a function declaration, failing if nil.
 func bodyOf(t *testing.T, fd *ast.FunctionDeclaration) *ast.BodyBlock {
 	t.Helper()
 	if fd.Body == nil {
@@ -128,9 +116,6 @@ func bodyOf(t *testing.T, fd *ast.FunctionDeclaration) *ast.BodyBlock {
 // Grammar <-> parser alignment
 // ─────────────────────────────────────────────────────────────────────
 
-// TestGrammarParserAlignment fails when parser.c was generated from an
-// older grammar.js that does not expose the fields this parser reads.
-// It is the canary for "the grammar and the Go parser have drifted".
 func TestGrammarParserAlignment(t *testing.T) {
 	cases := []struct {
 		desc string
@@ -140,7 +125,7 @@ func TestGrammarParserAlignment(t *testing.T) {
 		{"type_declaration.op (new type)", "type B <= int;"},
 		{"pointer_type.inner", "var p *i32;"},
 		{"function_type.parameters/return_type", "var fp fn(i32) -> bool;"},
-		{"function_declaration.return_type", "fn f() -> i32 ---"},
+		{"function_declaration.return_type", "fn f() -> i32 {}"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.desc, func(t *testing.T) {
@@ -158,10 +143,6 @@ func TestGrammarParserAlignment(t *testing.T) {
 	}
 }
 
-// TestRegistries checks that every tree-sitter kind the grammar can
-// produce at each level has a registered parser. When you add a new
-// kind, add it here too; otherwise the dispatcher will report
-// "unexpected ... <kind>".
 func TestRegistries(t *testing.T) {
 	declKeys := []string{
 		"var_declaration", "const_declaration",
@@ -220,7 +201,7 @@ func TestParseSourceOrder(t *testing.T) {
 type T <- int;
 var x T;
 const c T <- 1;
-fn f() -> T ---
+fn f() -> T {}
 `)
 	if len(f.Declarations) != 4 {
 		t.Fatalf("expected 4 declarations, got %d", len(f.Declarations))
@@ -294,7 +275,7 @@ func TestParseConstDecl(t *testing.T) {
 }
 
 // ─────────────────────────────────────────────────────────────────────
-// Type declarations: alias "<-" vs new type "<="
+// Type declarations
 // ─────────────────────────────────────────────────────────────────────
 
 func TestParseTypeDeclAlias(t *testing.T) {
@@ -340,24 +321,6 @@ func TestParseTypeDeclPointer(t *testing.T) {
 // Functions
 // ─────────────────────────────────────────────────────────────────────
 
-func TestParseFuncBodyless(t *testing.T) {
-	f := mustParse(t, "fn f() -> void ---")
-	fd := declOf[*ast.FunctionDeclaration](t, f, 0)
-	if fd.Name != "f" {
-		t.Errorf("name: got %q", fd.Name)
-	}
-	if fd.Body != nil {
-		t.Error("expected bodyless function")
-	}
-	if len(fd.Parameters) != 0 {
-		t.Errorf("parameters: got %d", len(fd.Parameters))
-	}
-	bt := typeOf[*ast.BuiltinType](t, fd.ReturnType)
-	if bt.Name != "void" {
-		t.Errorf("return type: got %q", bt.Name)
-	}
-}
-
 func TestParseFuncWithBody(t *testing.T) {
 	f := mustParse(t, "fn f() -> void {}")
 	fd := declOf[*ast.FunctionDeclaration](t, f, 0)
@@ -398,43 +361,6 @@ func TestParseFuncParams(t *testing.T) {
 
 	if bt := typeOf[*ast.BuiltinType](t, fd.ReturnType); bt.Name != "i32" {
 		t.Errorf("return type: got %q", bt.Name)
-	}
-}
-
-// ─────────────────────────────────────────────────────────────────────
-// Annotations
-// ─────────────────────────────────────────────────────────────────────
-
-func TestParseAnnotationNoArgs(t *testing.T) {
-	f := mustParse(t, "@inline fn f() -> int { return 0; }")
-	fd := declOf[*ast.FunctionDeclaration](t, f, 0)
-	if len(fd.Annotations) != 1 {
-		t.Fatalf("annotations: got %d", len(fd.Annotations))
-	}
-	ann := fd.Annotations[0]
-	if ann.Name != "inline" {
-		t.Errorf("name: got %q", ann.Name)
-	}
-	if len(ann.Args) != 0 {
-		t.Errorf("args: got %v", ann.Args)
-	}
-}
-
-func TestParseAnnotationWithArgs(t *testing.T) {
-	f := mustParse(t, `@extern(file = "f.c", name = "real_fn") fn f() -> void ---`)
-	fd := declOf[*ast.FunctionDeclaration](t, f, 0)
-	if len(fd.Annotations) != 1 {
-		t.Fatalf("annotations: got %d", len(fd.Annotations))
-	}
-	ann := fd.Annotations[0]
-	if ann.Name != "extern" {
-		t.Errorf("name: got %q", ann.Name)
-	}
-	if got := ann.Args["file"]; got != "f.c" {
-		t.Errorf("file arg: got %q", got)
-	}
-	if got := ann.Args["name"]; got != "real_fn" {
-		t.Errorf("name arg: got %q", got)
 	}
 }
 
@@ -632,7 +558,6 @@ func TestParseExpressions(t *testing.T) {
 }
 
 func TestParsePrecedence(t *testing.T) {
-	// "1 + 2 * 3" must parse as "1 + (2 * 3)".
 	f := mustParse(t, "var x <- 1 + 2 * 3;")
 	d := declOf[*ast.VarDeclaration](t, f, 0)
 	be := exprOf[*ast.BinaryExpression](t, d.Value)
@@ -646,7 +571,6 @@ func TestParsePrecedence(t *testing.T) {
 }
 
 func TestParseLeftAssociativity(t *testing.T) {
-	// "1 - 2 - 3" must parse as "(1 - 2) - 3".
 	f := mustParse(t, "var x <- 1 - 2 - 3;")
 	d := declOf[*ast.VarDeclaration](t, f, 0)
 	be := exprOf[*ast.BinaryExpression](t, d.Value)
@@ -660,8 +584,6 @@ func TestParseLeftAssociativity(t *testing.T) {
 }
 
 func TestParseParenthesized(t *testing.T) {
-	// "(1 + 2) * 3" — parentheses are unwrapped: the outer node is
-	// "*", and its left child is a "+" binary expression.
 	f := mustParse(t, "var x <- (1 + 2) * 3;")
 	d := declOf[*ast.VarDeclaration](t, f, 0)
 	be := exprOf[*ast.BinaryExpression](t, d.Value)
@@ -713,9 +635,6 @@ func TestParseReturnValue(t *testing.T) {
 }
 
 func TestCallIsBothStatementAndExpression(t *testing.T) {
-	// A call inside a body becomes a FunctionCallExpression that
-	// implements Statement; a call used as a value becomes a
-	// FunctionCallExpression that implements Expression. Same node.
 	f := mustParse(t, "fn f() -> void { g(); }")
 	fd := declOf[*ast.FunctionDeclaration](t, f, 0)
 	b := bodyOf(t, fd)
@@ -735,7 +654,6 @@ func TestCallIsBothStatementAndExpression(t *testing.T) {
 // ─────────────────────────────────────────────────────────────────────
 
 func TestParseSpan(t *testing.T) {
-	// "var x int;" is 10 characters; the span is [1:1, 1:11).
 	f := mustParse(t, "var x int;")
 	d := declOf[*ast.VarDeclaration](t, f, 0)
 	sp := d.Span()
@@ -757,9 +675,9 @@ func TestParseErrors(t *testing.T) {
 		src  string
 	}{
 		{"missing semicolon", "var x int"},
-		{"missing body marker", "fn f() -> void"},
+		{"missing body", "fn f() -> void"},
 		{"missing type op", "type A int;"},
-		{"invalid annotation", "@@"},
+		{"unexpected at-sign", "@@"},
 		{"param without type", "fn f(a) -> void {}"},
 		{"var without type or value", "var x;"},
 	}
@@ -770,8 +688,6 @@ func TestParseErrors(t *testing.T) {
 	}
 }
 
-// TestParseErrorDiagnostics checks that a failed parse produces at
-// least one diagnostic with a non-empty message and a valid location.
 func TestParseErrorDiagnostics(t *testing.T) {
 	_, ctx := parseSrc(t, "var x int")
 	if len(ctx.Errs) == 0 {
@@ -786,6 +702,3 @@ func TestParseErrorDiagnostics(t *testing.T) {
 		}
 	}
 }
-
-// keep fmt imported even if some future edit removes the only use
-var _ = fmt.Sprintf

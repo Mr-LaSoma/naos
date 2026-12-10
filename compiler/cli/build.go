@@ -101,9 +101,7 @@ func buildFile(srcPath, outPath string, kind emitKind, opts *BuildOptions) error
 		return writeLLVM(m, outPath)
 	}
 
-	externs := p.externalFiles()
-
-	return clangCompile(m, outPath, string(kind), opts, externs)
+	return clangCompile(m, outPath, string(kind), opts)
 }
 
 // emitAST parses srcPath and writes the AST text to outPath.
