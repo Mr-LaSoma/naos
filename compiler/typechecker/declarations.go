@@ -105,7 +105,9 @@ func (c *Checker) declareFunction(fd *ast.FunctionDeclaration) {
 	}
 	sig := c.buildSignature(fd.Name, fd.Parameters, fd.ReturnType)
 	sym := &Symbol{Name: fd.Name, Kind: SymFunc, Type: sig, Decl: fd, Span: fd.Span()}
-	c.insertFunction(sym)
+	if c.insertFunction(sym) {
+		c.registerLLVMName(fd.Name, sym)
+	}
 }
 
 // declareExtern binds an extern function in the global scope.
@@ -122,17 +124,26 @@ func (c *Checker) declareExtern(ed *ast.ExternDeclaration) {
 	}
 	sig := c.buildSignature(ed.Name, ed.Parameters, ed.ReturnType)
 	sym := &Symbol{Name: ed.Name, Kind: SymFunc, Type: sig, Decl: ed, Span: ed.Span()}
-	c.insertFunction(sym)
+	if !c.insertFunction(sym) {
+		return
+	}
+	name := ed.Name
+	if ed.CName != "" {
+		name = ed.CName
+	}
+	c.registerLLVMName(name, sym)
 }
 
 // insertFunction binds a function symbol in the global scope, sharing
 // the duplicate detection between regular functions and externs.
-func (c *Checker) insertFunction(sym *Symbol) {
+// Returns true if the symbol was inserted (i.e. no Naos-name conflict).
+func (c *Checker) insertFunction(sym *Symbol) bool {
 	prev := c.global.LookupLocal(sym.Name)
 	switch {
 	case prev == nil:
 		c.global.Insert(sym)
 		c.info.defs[sym.Decl] = sym
+		return true
 
 	case prev.Kind != SymFunc:
 		c.errorf(sym.Span, "%q is already declared as a %s", sym.Name, prev.Kind)
@@ -142,6 +153,18 @@ func (c *Checker) insertFunction(sym *Symbol) {
 		c.errorf(sym.Span, "function %q is already defined", sym.Name)
 		c.notef(prev.Span, "previous definition of %q is here", sym.Name)
 	}
+	return false
+}
+
+// registerLLVMName records that name is emitted by sym at LLVM module level
+func (c *Checker) registerLLVMName(name string, sym *Symbol) {
+	if prev, ok := c.cNames[name]; ok {
+		c.errorf(sym.Span,
+			"LLVM symbol %q is already declared by %q", name, prev.Name)
+		c.notef(prev.Span, "previous declaration of %q is here", prev.Name)
+		return
+	}
+	c.cNames[name] = sym
 }
 
 // +-------------------+

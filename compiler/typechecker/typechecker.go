@@ -90,7 +90,8 @@ type Checker struct {
 	info   *Info
 	global *Scope
 	scope  *Scope
-	fn     *funcState // nil outside of functions
+	fn     *funcState         // nil outside of functions
+	cNames map[string]*Symbol // extern functions cnames
 }
 
 // New creates a Checker. Diagnostics are reported in ctx.
@@ -99,7 +100,7 @@ func New(cfg Config, ctx *diag.Ctx) *Checker {
 		panic("can't pass nil context to the typechecker")
 	}
 	g := NewScope(nil)
-	c := &Checker{cfg: cfg, ctx: ctx, info: newInfo(), global: g, scope: g}
+	c := &Checker{cfg: cfg, ctx: ctx, info: newInfo(), global: g, scope: g, cNames: map[string]*Symbol{}}
 	c.registerBuiltinTypes()
 
 	return c

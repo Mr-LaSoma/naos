@@ -1,7 +1,7 @@
 link "test.c";
 
 extern "c_main" my_c_function() -> int;
-extern "c_main" my_other_c_function() -> int;
+
 
 fn main() -> int {
     var x <- [1, 2, 3];
