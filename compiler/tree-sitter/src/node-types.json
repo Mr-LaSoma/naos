@@ -126,6 +126,16 @@
             "named": true
           }
         ]
+      },
+      "is_const": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "const",
+            "named": false
+          }
+        ]
       }
     }
   },
@@ -1021,6 +1031,16 @@
           {
             "type": "pointer_type",
             "named": true
+          }
+        ]
+      },
+      "is_const": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "const",
+            "named": false
           }
         ]
       }

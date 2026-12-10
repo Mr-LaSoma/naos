@@ -35,14 +35,14 @@ func (c *Checker) resolveType(t ast.Type) Type {
 			c.errorf(t.Span(), "cannot form a pointer to void")
 			return Invalid
 		}
-		return &Pointer{Inner: inner}
+		return &Pointer{Inner: inner, Const: t.Const}
 
 	case *ast.ArrayPtrType:
 		elem := c.resolveStorageType(t.Elem)
 		if elem == Invalid {
 			return Invalid
 		}
-		return &ArrayPtr{Elem: elem}
+		return &ArrayPtr{Elem: elem, Const: t.Const}
 
 	case *ast.ArrayType:
 		elem := c.resolveStorageType(t.Elem)

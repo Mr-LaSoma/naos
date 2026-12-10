@@ -5,6 +5,8 @@ extern "c_main" my_c_function() -> int;
 const x [3]int;
 const y [*]int;
 
+fn testolo(const p *const int) -> void {}
+
 fn main() -> int {
     var y <- x;
     return my_c_function();

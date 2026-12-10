@@ -19,6 +19,7 @@ export const RULE_TYPES = {
     // another pointer, so "**i32" is legal).
     pointer_type: $ => seq(
         '*',
+        optional(field('is_const', KEYWORDS.const)),
         field('inner', $._type),
     ),
 
@@ -30,6 +31,7 @@ export const RULE_TYPES = {
         '[',
         '*',
         ']',
+        optional(field('is_const', KEYWORDS.const)),
         field('element', $._type),
     ),
 

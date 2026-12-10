@@ -36,6 +36,8 @@ func (p *Parser) parsePointerType(node *ts.Node) ast.Node {
 		return nil
 	}
 
+	is_const := node.ChildByFieldName("is_const") != nil
+
 	innerType := p.parseGenericType(inner)
 	if innerType == nil {
 		return nil
@@ -44,6 +46,7 @@ func (p *Parser) parsePointerType(node *ts.Node) ast.Node {
 	return &ast.PointerType{
 		Meta:  ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
 		Inner: innerType,
+		Const: is_const,
 	}
 }
 
@@ -54,14 +57,18 @@ func (p *Parser) parseArrayPtrType(node *ts.Node) ast.Node {
 		p.ctx.Errorf(diag.KindInternal, node, "array pointer type without element type")
 		return nil
 	}
+
+	is_const := node.ChildByFieldName("is_const") != nil
+
 	elem := p.parseGenericType(elemNode)
 	if elem == nil {
 		return nil
 	}
 
 	return &ast.ArrayPtrType{
-		Meta: ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
-		Elem: elem,
+		Meta:  ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
+		Elem:  elem,
+		Const: is_const,
 	}
 }
 

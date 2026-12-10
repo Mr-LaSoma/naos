@@ -106,19 +106,31 @@ var BuiltinTypes = func() map[string]*Basic {
 // The inner type can be any type, including another Pointer.
 type Pointer struct {
 	Inner Type
+	Const bool
 }
 
-func (p *Pointer) String() string { return "*" + p.Inner.String() }
+func (p *Pointer) String() string {
+	if p.Const {
+		return "*const " + p.Inner.String()
+	}
+	return "*" + p.Inner.String()
+}
 
 // ArrayPtr is the type of an array pointer, written as "[*]T" in the
 // source. It is a distinct type from both "*T" (no arithmetic allowed)
 // and "*[N]T" (a pointer to a sized array; taking the address of an
 // [N]T gives *[N]T, not [*]T).
 type ArrayPtr struct {
-	Elem Type
+	Elem  Type
+	Const bool
 }
 
-func (a *ArrayPtr) String() string { return "[*]" + a.Elem.String() }
+func (a *ArrayPtr) String() string {
+	if a.Const {
+		return "[*]const " + a.Elem.String()
+	}
+	return "[*]" + a.Elem.String()
+}
 
 // Array is the type of a sized array, written as "[N]T" in the source.
 // The array owns its storage inline.
@@ -187,11 +199,11 @@ func Identical(a, b Type) bool {
 
 	case *Pointer:
 		y, ok := b.(*Pointer)
-		return ok && Identical(x.Inner, y.Inner)
+		return ok && x.Const == y.Const && Identical(x.Inner, y.Inner)
 
 	case *ArrayPtr:
 		y, ok := b.(*ArrayPtr)
-		return ok && Identical(x.Elem, y.Elem)
+		return ok && x.Const == y.Const && Identical(x.Elem, y.Elem)
 
 	case *Array:
 		y, ok := b.(*Array)
@@ -209,7 +221,27 @@ func Identical(a, b Type) bool {
 // type want is expected. Today it is plain identity: this is the single
 // place to touch if implicit conversions are ever introduced.
 func Assignable(got, want Type) bool {
-	return Identical(got, want)
+	if Identical(got, want) {
+		return true
+	}
+
+	switch g := got.(type) {
+	case *Pointer:
+		w, ok := want.(*Pointer)
+		if !ok || g.Const || !w.Const {
+			return false
+		}
+		return Identical(g.Inner, w.Inner)
+
+	case *ArrayPtr:
+		w, ok := want.(*ArrayPtr)
+		if !ok || g.Const || !w.Const {
+			return false
+		}
+		return Identical(g.Elem, w.Elem)
+	}
+
+	return false
 }
 
 // Convertible reports whether a value of type from can be explicitly

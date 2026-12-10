@@ -34,21 +34,33 @@ func (t *BuiltinType) String() string { return "@builtin(" + t.Name + ")" }
 type PointerType struct {
 	Meta
 	Inner Type
+	Const bool
 }
 
-func (t *PointerType) Type()          {}
-func (t *PointerType) String() string { return "*" + t.Inner.String() }
+func (t *PointerType) Type() {}
+func (t *PointerType) String() string {
+	if t.Const {
+		return "*const " + t.Inner.String()
+	}
+	return "*" + t.Inner.String()
+}
 
 // ArrayPtrType is a pointer-to-array-of-unknown-size type, written as
 // "[*]T". It is a distinct type from "*T" and from "*[N]T": it exists
 // to allow pointer arithmetic.
 type ArrayPtrType struct {
 	Meta
-	Elem Type
+	Elem  Type
+	Const bool
 }
 
-func (t *ArrayPtrType) Type()          {}
-func (t *ArrayPtrType) String() string { return "[*]" + t.Elem.String() }
+func (t *ArrayPtrType) Type() {}
+func (t *ArrayPtrType) String() string {
+	if t.Const {
+		return "[*]const " + t.Elem.String()
+	}
+	return "[*]" + t.Elem.String()
+}
 
 // ArrayType is a sized array type, written as "[N]T".
 // N is the number of elements; the array owns its storage inline.
