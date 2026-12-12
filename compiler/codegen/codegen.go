@@ -5,6 +5,7 @@ import (
 	"github.com/Mr-LaSoma/naos-scuola/diag"
 	"github.com/Mr-LaSoma/naos-scuola/typechecker"
 	"github.com/llir/llvm/ir"
+	"github.com/llir/llvm/ir/constant"
 	"github.com/llir/llvm/ir/value"
 )
 
@@ -37,6 +38,8 @@ type Gen struct {
 	//   - functions:             *ir.Func (for direct references and calls)
 	storage map[*typechecker.Symbol]value.Value
 
+	constValues map[*typechecker.Symbol]constant.Constant
+
 	// globalInits holds globals whose initializer is not a compile-time
 	// constant. They are initialized at runtime by the generated
 	// __naos_global_init constructor.
@@ -51,9 +54,10 @@ type globalInit struct {
 
 func NewGen(ctx *diag.Ctx) *Gen {
 	return &Gen{
-		ctx:     ctx,
-		module:  ir.NewModule(),
-		storage: map[*typechecker.Symbol]value.Value{},
+		ctx:         ctx,
+		module:      ir.NewModule(),
+		storage:     map[*typechecker.Symbol]value.Value{},
+		constValues: map[*typechecker.Symbol]constant.Constant{},
 	}
 }
 
@@ -70,7 +74,20 @@ func (g *Gen) GenerateFile(info *typechecker.Info) *ir.Module {
 	}
 
 	// Pass 2: define globals and generate function bodies.
+	var funcs []*ast.FunctionDeclaration
 	for _, decl := range info.File.Declarations {
+		// fix where codegen wouln't see a default parameter value inside
+		// the global scope.
+		switch decl.(type) {
+		case *ast.VarDeclaration, *ast.ConstDeclaration,
+			*ast.TypeDeclaration, *ast.LinkDeclaration, *ast.ExternDeclaration:
+			_ = g.parseTopLevelDeclaration(decl, info)
+		default:
+			funcs = append(funcs, decl.(*ast.FunctionDeclaration))
+		}
+	}
+
+	for _, decl := range funcs {
 		_ = g.parseTopLevelDeclaration(decl, info)
 	}
 
