@@ -1,6 +1,10 @@
 #include <stdio.h>
 
-int c_main() {
-    printf("Hello World from C!\n");
-    return 0;
+
+void print(const char* str) {
+    printf(str);
+}
+
+const char* get_string() {
+    return "Hello World\n";
 }

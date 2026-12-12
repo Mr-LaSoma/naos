@@ -27,6 +27,13 @@ import { RULE_STATEMENTS } from "./grammar/statements.js";
 export default grammar({
     name: "naos",
 
+    // Externals are tokens recognized by src/scanner.c. We use one
+    // because tree-sitter's regex-based tokens cannot express
+    // arbitrary nesting.
+    externals: $ => [
+        $.block_comment,
+    ],
+
     // Extras are tokens that may appear anywhere between the
     // significant tokens, and that the parser skips automatically.
     //
