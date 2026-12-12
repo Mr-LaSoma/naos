@@ -342,10 +342,13 @@ func (c *Checker) inferBinary(e *ast.BinaryExpression, hint Type) Type {
 	if leftType != Invalid && leftType != Void {
 		rightHint = leftType
 	}
-
 	rightType := c.inferValue(e.Right, rightHint)
 	if leftType == Invalid || rightType == Invalid {
 		return Invalid
+	}
+
+	if isPtrType(leftType) || isPtrType(rightType) {
+		return c.checkPointerBinary(e, leftType, rightType)
 	}
 
 	if !Identical(leftType, rightType) {
@@ -354,7 +357,6 @@ func (c *Checker) inferBinary(e *ast.BinaryExpression, hint Type) Type {
 			if lt == Invalid {
 				return Invalid
 			}
-
 			leftType = lt
 		}
 
@@ -363,7 +365,6 @@ func (c *Checker) inferBinary(e *ast.BinaryExpression, hint Type) Type {
 			if rt == Invalid {
 				return Invalid
 			}
-
 			rightType = rt
 		}
 	}
@@ -374,6 +375,110 @@ func (c *Checker) inferBinary(e *ast.BinaryExpression, hint Type) Type {
 	}
 
 	return c.binaryResultType(e, leftType)
+}
+
+// isPtrType reports whether t is *T or [*]T.
+func isPtrType(t Type) bool {
+	switch t.(type) {
+	case *Pointer, *ArrayPtr:
+		return true
+	}
+	return false
+}
+
+// isIntegerType reports whether t is an integer (after unwrapping
+// NamedTypes).
+func isIntegerType(t Type) bool {
+	b := UnderlyingBasic(t)
+	return b != nil && b.IsInteger()
+}
+
+// checkPointerBinary applies the pointer-arithmetic rules.
+//
+//	[*]T + int      -> [*]T       (and int + [*]T)
+//	[*]T - int      -> [*]T
+//	[*]T - [*]T     -> int        (matching element types)
+//	[*]T == [*]T    -> bool       (also !=, <, <=, >, >=)
+//	*T == *T        -> bool       (also !=; < / > etc. are NOT allowed on *T)
+//
+// Pointer arithmetic (+ - < <= > >=) is reserved for [*]T: *T does not
+// support it, by design. == and != work on both for null-style checks.
+func (c *Checker) checkPointerBinary(e *ast.BinaryExpression, lt, rt Type) Type {
+	if lt == Invalid || rt == Invalid {
+		return Invalid
+	}
+
+	_, ltIsPtr := lt.(*Pointer)
+	ltArr, ltIsArr := lt.(*ArrayPtr)
+	_, rtIsPtr := rt.(*Pointer)
+	rtArr, rtIsArr := rt.(*ArrayPtr)
+
+	switch e.Operator {
+	case "+":
+		if ltIsArr && isIntegerType(rt) {
+			return ltArr
+		}
+		if rtIsArr && isIntegerType(lt) {
+			return rtArr
+		}
+		if ltIsPtr || rtIsPtr {
+			c.errorf(e.Span(), "pointer arithmetic requires [*]T, not *T")
+			return Invalid
+		}
+		c.errorf(e.Span(), "invalid operands for %q: %s and %s", e.Operator, lt, rt)
+		return Invalid
+
+	case "-":
+		if ltIsArr && isIntegerType(rt) {
+			return ltArr
+		}
+		if ltIsArr && rtIsArr {
+			if !Identical(ltArr.Elem, rtArr.Elem) {
+				c.errorf(e.Span(),
+					"pointer subtraction requires matching element types: %s and %s",
+					lt, rt)
+				return Invalid
+			}
+			return Int
+		}
+		if ltIsPtr || rtIsPtr {
+			c.errorf(e.Span(), "pointer subtraction requires [*]T, not *T")
+			return Invalid
+		}
+		c.errorf(e.Span(), "invalid operands for %q: %s and %s", e.Operator, lt, rt)
+		return Invalid
+
+	case "==", "!=":
+		if (ltIsPtr && rtIsPtr) || (ltIsArr && rtIsArr) {
+			if !Assignable(lt, rt) && !Assignable(rt, lt) {
+				c.errorf(e.Span(), "cannot compare %s with %s", lt, rt)
+				return Invalid
+			}
+			return Bool
+		}
+		c.errorf(e.Span(), "cannot compare %s with %s", lt, rt)
+		return Invalid
+
+	case "<", "<=", ">", ">=":
+		if ltIsArr && rtIsArr {
+			if !Assignable(lt, rt) && !Assignable(rt, lt) {
+				c.errorf(e.Span(), "cannot compare %s with %s", lt, rt)
+				return Invalid
+			}
+			return Bool
+		}
+		if ltIsPtr || rtIsPtr {
+			c.errorf(e.Span(),
+				"operator %q requires [*]T operands (comparison on *T is not supported)",
+				e.Operator)
+			return Invalid
+		}
+		c.errorf(e.Span(), "invalid operands for %q: %s and %s", e.Operator, lt, rt)
+		return Invalid
+	}
+
+	c.internalf(e.Span(), "unexpected pointer operator %q", e.Operator)
+	return Invalid
 }
 
 // binaryResultType applies the operator rules to an already-unified
@@ -441,6 +546,12 @@ func isNumericType(t Type) bool {
 //	!x : x must be bool
 func (c *Checker) inferUnary(e *ast.UnaryExpression, hint Type) Type {
 	switch e.Operator {
+	case "&":
+		return c.inferAddressOf(e)
+
+	case "*":
+		return c.inferDeref(e)
+
 	case "-":
 		return c.inferNeg(e, hint)
 
@@ -472,6 +583,69 @@ func (c *Checker) inferUnary(e *ast.UnaryExpression, hint Type) Type {
 	}
 
 	c.internalf(e.Span(), "unknown unary operator %q", e.Operator)
+	return Invalid
+}
+
+// inferAddressOf types "&e".
+//
+// The operand must be an lvalue:
+//   - a WordExpression referring to a var, const, or parameter
+//   - a dereference "*p" (the special case &*p = p)
+//
+// The resulting type is *T, or *const T if the variable/parameter is
+// const. *const T itself is orthogonal: "&x" where x is *const T gives
+// "*(*const T)", i.e. a mutable pointer to a const pointer.
+func (c *Checker) inferAddressOf(e *ast.UnaryExpression) Type {
+	// Special case: &*p = p.
+	if inner, ok := e.Operand.(*ast.UnaryExpression); ok && inner.Operator == "*" {
+		return c.inferValue(inner.Operand, nil)
+	}
+
+	word, ok := e.Operand.(*ast.WordExpression)
+	if !ok {
+		c.errorf(e.Span(), "cannot take address: operand is not an lvalue")
+		return Invalid
+	}
+
+	sym := c.scope.Lookup(word.Name)
+	if sym == nil {
+		c.errorf(e.Span(), "undefined variable %q", word.Name)
+		return Invalid
+	}
+
+	switch sym.Kind {
+	case SymFunc:
+		c.errorf(e.Span(),
+			"cannot take address of function %q; use the function directly", word.Name)
+		return Invalid
+	case SymType:
+		c.errorf(e.Span(), "cannot take address of type %q", word.Name)
+		return Invalid
+	}
+
+	c.info.uses[word] = sym
+	c.info.types[word] = sym.Type
+
+	constPtr := sym.Kind == SymConst || (sym.Kind == SymParam && sym.IsConst)
+	return &Pointer{Inner: sym.Type, Const: constPtr}
+}
+
+// inferDeref types "*e". The operand must be a pointer or array
+// pointer; the result is its inner / element type.
+func (c *Checker) inferDeref(e *ast.UnaryExpression) Type {
+	t := c.inferValue(e.Operand, nil)
+	if t == Invalid {
+		return Invalid
+	}
+
+	switch tt := t.(type) {
+	case *Pointer:
+		return tt.Inner
+	case *ArrayPtr:
+		return tt.Elem
+	}
+
+	c.errorf(e.Span(), "cannot dereference value of type %s", t)
 	return Invalid
 }
 

@@ -1,11 +1,11 @@
 link "test.c";
 
 
-// this won't work since [N]T doesn't have a C rappresentation
-extern test(a [5]u8) -> void;
+// Now we can take the referance of types so, we can talk with the C ABI
+extern test(a *[14]u8) -> void;
 
 fn main() -> int {
-    var x <- "hello";
-    test(x);
+    var x [14]u8 <- "Hello, World!\0";
+    test(&x);
     return 0;
 }

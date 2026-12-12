@@ -194,9 +194,22 @@ func (g *Gen) genCall(e *ast.FunctionCallExpression, info *typechecker.Info) val
 	return constant.NewUndef(types.Void)
 }
 
+// isPtrType returns whether the type is a pointer type.
+func isPtrType(t typechecker.Type) bool {
+	switch t.(type) {
+	case *typechecker.Pointer, *typechecker.ArrayPtr:
+		return true
+	}
+	return false
+}
+
 // genBinary generates a binary operation (arithmetic, bitwise, shift,
 // comparison). Logical operators are handled separately.
 func (g *Gen) genBinary(e *ast.BinaryExpression, info *typechecker.Info) value.Value {
+	if isPtrType(info.TypeOf(e.Left)) || isPtrType(info.TypeOf(e.Right)) {
+		return g.genPointerBinary(e, info)
+	}
+
 	switch e.Operator {
 	case "&&", "||":
 		return g.genLogical(e, info)
@@ -276,6 +289,97 @@ func (g *Gen) genBinary(e *ast.BinaryExpression, info *typechecker.Info) value.V
 		"unknown binary operator %q", e.Operator,
 	)
 	return constant.NewUndef(types.Void)
+}
+
+// genPointerBinary emits the pointer operations validated by the
+// typechecker.
+func (g *Gen) genPointerBinary(e *ast.BinaryExpression, info *typechecker.Info) value.Value {
+	lt := info.TypeOf(e.Left)
+	rt := info.TypeOf(e.Right)
+
+	left := g.genExpr(e.Left, info)
+	right := g.genExpr(e.Right, info)
+
+	// Element type for GEP and sizeof. One of the operands must be an
+	// ArrayPtr for any arithmetic to be legal.
+	var elem typechecker.Type
+	if arr, ok := lt.(*typechecker.ArrayPtr); ok {
+		elem = arr.Elem
+	} else if arr, ok := rt.(*typechecker.ArrayPtr); ok {
+		elem = arr.Elem
+	}
+
+	switch e.Operator {
+	case "+":
+		var ptr, idx value.Value
+		var idxExpr ast.Expression
+		if _, ok := lt.(*typechecker.ArrayPtr); ok {
+			ptr, idx, idxExpr = left, right, e.Right
+		} else {
+			ptr, idx, idxExpr = right, left, e.Left
+		}
+		idx = g.castIndexToI64(idx, idxExpr, info)
+		return g.entry.NewGetElementPtr(g.llvmType(elem), ptr, idx)
+
+	case "-":
+		if _, ok := rt.(*typechecker.ArrayPtr); ok {
+			// p - q: (ptrtoint p - ptrtoint q) / sizeof(T)
+			pInt := g.entry.NewPtrToInt(left, types.I64)
+			qInt := g.entry.NewPtrToInt(right, types.I64)
+			diff := g.entry.NewSub(pInt, qInt)
+			sz := typeByteSize(elem)
+			if sz <= 1 {
+				return diff
+			}
+			return g.entry.NewSDiv(diff, constant.NewInt(types.I64, sz))
+		}
+		// p - n
+		idx := g.castIndexToI64(right, e.Right, info)
+		neg := g.entry.NewSub(constant.NewInt(types.I64, 0), idx)
+		return g.entry.NewGetElementPtr(g.llvmType(elem), left, neg)
+
+	case "==", "!=", "<", "<=", ">", ">=":
+		var pred enum.IPred
+		switch e.Operator {
+		case "==":
+			pred = enum.IPredEQ
+		case "!=":
+			pred = enum.IPredNE
+		case "<":
+			pred = enum.IPredULT
+		case "<=":
+			pred = enum.IPredULE
+		case ">":
+			pred = enum.IPredUGT
+		case ">=":
+			pred = enum.IPredUGE
+		}
+		return g.entry.NewICmp(pred, left, right)
+	}
+
+	g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "unexpected pointer op %q", e.Operator)
+	return constant.NewUndef(types.Void)
+}
+
+// castIndexToI64 widens the index to i64, using zext for unsigned
+// types and sext for signed ones. GEP treats the index as signed, so
+// unsigned indices must be zero-extended explicitly.
+func (g *Gen) castIndexToI64(v value.Value, e ast.Expression, info *typechecker.Info) value.Value {
+	if v.Type().Equal(types.I64) {
+		return v
+	}
+	it, ok := v.Type().(*types.IntType)
+	if !ok {
+		return v
+	}
+	if it.BitSize > 64 {
+		return g.entry.NewTrunc(v, types.I64)
+	}
+	b := typechecker.UnderlyingBasic(info.TypeOf(e))
+	if b != nil && b.Kind == typechecker.KindUint {
+		return g.entry.NewZExt(v, types.I64)
+	}
+	return g.entry.NewSExt(v, types.I64)
 }
 
 // genComparison generates a binary comparison between numbers.
@@ -367,6 +471,12 @@ func (g *Gen) genLogical(e *ast.BinaryExpression, info *typechecker.Info) value.
 // genUnary emits a prefix unary operation.
 func (g *Gen) genUnary(e *ast.UnaryExpression, info *typechecker.Info) value.Value {
 	switch e.Operator {
+	case "&":
+		return g.genAddressOf(e, info)
+
+	case "*":
+		return g.genDeref(e, info)
+
 	case "+":
 		return g.genExpr(e.Operand, info)
 
@@ -402,6 +512,40 @@ func (g *Gen) genUnary(e *ast.UnaryExpression, info *typechecker.Info) value.Val
 
 	g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "unknown unary operator %q", e.Operator)
 	return constant.NewUndef(types.Void)
+}
+
+// genAddressOf emits "&x" / "&*p".
+func (g *Gen) genAddressOf(e *ast.UnaryExpression, info *typechecker.Info) value.Value {
+	// &*p = p
+	if inner, ok := e.Operand.(*ast.UnaryExpression); ok && inner.Operator == "*" {
+		return g.genExpr(inner.Operand, info)
+	}
+
+	word, ok := e.Operand.(*ast.WordExpression)
+	if !ok {
+		g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "address-of on non-lvalue")
+		return constant.NewUndef(types.Void)
+	}
+
+	sym := info.Referenced(word)
+	if sym == nil {
+		g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "no symbol for %q", word.Name)
+		return constant.NewUndef(types.Void)
+	}
+
+	ptr := g.storage[sym]
+	if ptr == nil {
+		g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "no storage for %q", word.Name)
+		return constant.NewUndef(types.Void)
+	}
+	return ptr
+}
+
+// genDeref emits "*p": a load of the pointee type.
+func (g *Gen) genDeref(e *ast.UnaryExpression, info *typechecker.Info) value.Value {
+	ptr := g.genExpr(e.Operand, info)
+	t := info.TypeOf(e)
+	return g.entry.NewLoad(g.llvmType(t), ptr)
 }
 
 // convertValue converts v from type from to type to using LLVM casts.

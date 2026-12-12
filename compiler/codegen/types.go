@@ -188,3 +188,30 @@ func (g *Gen) llvmFuncType(sig *typechecker.Signature) *types.FuncType {
 	}
 	return types.NewFunc(g.llvmType(sig.Result), params...)
 }
+
+// typeByteSize returns the byte size of a semantic type, as used by
+// pointer subtraction. Assumes 64-bit pointers (PlatformBits == 64).
+func typeByteSize(t typechecker.Type) int64 {
+	switch tt := t.(type) {
+	case *typechecker.Basic:
+		switch tt.Kind {
+		case typechecker.KindBool:
+			return 1
+		case typechecker.KindVoid:
+			return 0
+		case typechecker.KindInt, typechecker.KindUint, typechecker.KindFloat:
+			return int64(tt.Bits) / 8
+		}
+	case *typechecker.Pointer:
+		return 8
+	case *typechecker.ArrayPtr:
+		return 8
+	case *typechecker.Array:
+		return int64(tt.Len) * typeByteSize(tt.Elem)
+	case *typechecker.NamedType:
+		return typeByteSize(tt.Base)
+	case *typechecker.Signature:
+		return 8
+	}
+	return 1
+}
