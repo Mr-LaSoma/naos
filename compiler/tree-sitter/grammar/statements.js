@@ -1,7 +1,6 @@
 import { KEYWORDS } from "./keywords.js";
 
 export const RULE_STATEMENTS = {
-
     // A block: '{' statements? '}'. The inner list is optional so
     // that "{}" is a valid empty block.
     block_statement: $ => seq(
@@ -36,6 +35,9 @@ export const RULE_STATEMENTS = {
         ';',
     ),
 
+    // for better error strings.
+    unknown_statement: $ => token("@statement"),
+
     // All the statements that can appear inside a block.
     //
     // NOTE: block_statement is intentionally NOT included here. Nested
@@ -43,6 +45,7 @@ export const RULE_STATEMENTS = {
     // Statement) and the tree-sitter grammar are ready, but the parser,
     // typechecker and codegen do not handle them yet.
     _statement: $ => choice(
+        $.unknown_statement,
         $.var_declaration,
         $.const_declaration,
         $.return_statement,

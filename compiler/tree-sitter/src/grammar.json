@@ -117,9 +117,20 @@
         "value": "[_a-zA-Z][_a-zA-Z0-9]*"
       }
     },
+    "unknown_literal": {
+      "type": "TOKEN",
+      "content": {
+        "type": "STRING",
+        "value": "@literal"
+      }
+    },
     "_literal": {
       "type": "CHOICE",
       "members": [
+        {
+          "type": "SYMBOL",
+          "name": "unknown_literal"
+        },
         {
           "type": "SYMBOL",
           "name": "integer_literal"
@@ -145,6 +156,10 @@
     "builtin_type": {
       "type": "CHOICE",
       "members": [
+        {
+          "type": "STRING",
+          "value": "@type"
+        },
         {
           "type": "STRING",
           "value": "i8"
@@ -442,9 +457,20 @@
         }
       ]
     },
+    "unknown_expression": {
+      "type": "TOKEN",
+      "content": {
+        "type": "STRING",
+        "value": "@expression"
+      }
+    },
     "_expression": {
       "type": "CHOICE",
       "members": [
+        {
+          "type": "SYMBOL",
+          "name": "unknown_expression"
+        },
         {
           "type": "SYMBOL",
           "name": "_literal"
@@ -1198,9 +1224,20 @@
         }
       ]
     },
+    "unknown_statement": {
+      "type": "TOKEN",
+      "content": {
+        "type": "STRING",
+        "value": "@statement"
+      }
+    },
     "_statement": {
       "type": "CHOICE",
       "members": [
+        {
+          "type": "SYMBOL",
+          "name": "unknown_statement"
+        },
         {
           "type": "SYMBOL",
           "name": "var_declaration"
@@ -1724,9 +1761,20 @@
         }
       ]
     },
+    "unknown_declaration": {
+      "type": "TOKEN",
+      "content": {
+        "type": "STRING",
+        "value": "@declaration"
+      }
+    },
     "_top_level_declaration": {
       "type": "CHOICE",
       "members": [
+        {
+          "type": "SYMBOL",
+          "name": "unknown_declaration"
+        },
         {
           "type": "SYMBOL",
           "name": "var_declaration"

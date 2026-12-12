@@ -1,11 +1,8 @@
-link "test.c";
+type type <= int;
 
-extern "print" c_print(msg *u8) -> void;
-
-const x <- u8(4);
+fn test() -> type {}
 
 fn main() -> int {
-    var y <- x;
-    c_print(&y);
+    test();
     return 0;
 }

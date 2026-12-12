@@ -2,10 +2,13 @@ import { PREC } from "./precs.js";
 import { separatedBy } from "./utils.js";
 
 export const RULE_EXPRESSIONS = {
+    // for better error strings.
+    unknown_expression: $ => token("@expression"),
 
     // Any expression. Note that a bare identifier is part of _literal
     // (via _literal -> identifier), so it does not need a case here.
     _expression: $ => choice(
+        $.unknown_expression,
         $._literal,
         $.function_call_expression,
         $.binary_expression,

@@ -166,7 +166,11 @@ export const RULE_DECLARATIONS = {
     // | Declarations |
     // +--------------+
 
+    // for better error strings.
+    unknown_declaration: $ => token("@declaration"),
+
     _top_level_declaration: $ => choice(
+        $.unknown_declaration,
         $.var_declaration,
         $.const_declaration,
         $.function_declaration,

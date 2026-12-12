@@ -46,6 +46,14 @@
           {
             "type": "unary_expression",
             "named": true
+          },
+          {
+            "type": "unknown_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_literal",
+            "named": true
           }
         ]
       }
@@ -200,6 +208,14 @@
           {
             "type": "unary_expression",
             "named": true
+          },
+          {
+            "type": "unknown_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_literal",
+            "named": true
           }
         ]
       }
@@ -251,6 +267,14 @@
           },
           {
             "type": "unary_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_literal",
             "named": true
           }
         ]
@@ -376,6 +400,14 @@
           {
             "type": "unary_expression",
             "named": true
+          },
+          {
+            "type": "unknown_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_literal",
+            "named": true
           }
         ]
       }
@@ -419,6 +451,10 @@
         },
         {
           "type": "return_statement",
+          "named": true
+        },
+        {
+          "type": "unknown_statement",
           "named": true
         },
         {
@@ -524,6 +560,14 @@
           },
           {
             "type": "unary_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_literal",
             "named": true
           }
         ]
@@ -642,6 +686,14 @@
           },
           {
             "type": "unary_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_literal",
             "named": true
           }
         ]
@@ -812,6 +864,14 @@
           },
           {
             "type": "unary_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_literal",
             "named": true
           }
         ]
@@ -1069,6 +1129,14 @@
           {
             "type": "unary_expression",
             "named": true
+          },
+          {
+            "type": "unknown_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_literal",
+            "named": true
           }
         ]
       }
@@ -1167,6 +1235,14 @@
           {
             "type": "unary_expression",
             "named": true
+          },
+          {
+            "type": "unknown_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_literal",
+            "named": true
           }
         ]
       }
@@ -1199,6 +1275,10 @@
         },
         {
           "type": "type_declaration",
+          "named": true
+        },
+        {
+          "type": "unknown_declaration",
           "named": true
         },
         {
@@ -1314,6 +1394,14 @@
           },
           {
             "type": "unary_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_literal",
             "named": true
           }
         ]
@@ -1437,6 +1525,14 @@
           {
             "type": "unary_expression",
             "named": true
+          },
+          {
+            "type": "unknown_expression",
+            "named": true
+          },
+          {
+            "type": "unknown_literal",
+            "named": true
           }
         ]
       }
@@ -1528,6 +1624,10 @@
   },
   {
     "type": ">>",
+    "named": false
+  },
+  {
+    "type": "@type",
     "named": false
   },
   {
@@ -1663,6 +1763,22 @@
   {
     "type": "uint",
     "named": false
+  },
+  {
+    "type": "unknown_declaration",
+    "named": true
+  },
+  {
+    "type": "unknown_expression",
+    "named": true
+  },
+  {
+    "type": "unknown_literal",
+    "named": true
+  },
+  {
+    "type": "unknown_statement",
+    "named": true
   },
   {
     "type": "var",

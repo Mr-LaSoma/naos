@@ -79,7 +79,11 @@ export const RULE_LITERALS = {
 
     identifier: $ => token(REGEXP_IDENTIFIER),
 
+    // for better error strings only.
+    unknown_literal: $ => token("@literal"),
+
     _literal: $ => choice(
+        $.unknown_literal,
         $.integer_literal,
         $.float_literal,
         $.identifier,

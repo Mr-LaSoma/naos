@@ -8,6 +8,8 @@ export const RULE_TYPES = {
     // NOTE: keep this list in sync with typechecker/types.go
     //       (BuiltinTypes map).
     builtin_type: $ => choice(
+        "@type", // for better error strings only
+        
         "i8", "i16", "i32", "i64", "i128", "int",
         "u8", "u16", "u32", "u64", "u128", "uint",
         "f16", "f32", "f64",
