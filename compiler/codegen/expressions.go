@@ -155,7 +155,6 @@ func (g *Gen) genCall(e *ast.FunctionCallExpression, info *typechecker.Info) val
 		return constant.NewUndef(types.Void)
 	}
 
-	// Type conversion
 	if sym.Kind == typechecker.SymType {
 		if len(e.Arguments) != 1 {
 			g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "conversion %q expects 1 argument", e.Name)
@@ -170,17 +169,19 @@ func (g *Gen) genCall(e *ast.FunctionCallExpression, info *typechecker.Info) val
 		args[i] = g.genExpr(a, info)
 	}
 
-	// Direct call
 	if sym.Kind == typechecker.SymFunc {
 		fn := g.funcOf(sym)
 		if fn == nil {
 			g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "function %q not found", e.Name)
 			return constant.NewUndef(types.Void)
 		}
+		sig, ok := sym.Type.(*typechecker.Signature)
+		if ok && len(args) < len(sig.Params) {
+			args = g.fillDefaultArgs(sym, sig, args, info)
+		}
 		return g.entry.NewCall(fn, args...)
 	}
 
-	// Indirect call through a function-typed value
 	if _, ok := sym.Type.(*typechecker.Signature); ok {
 		callee := g.loadSymbol(sym)
 		if callee == nil {
@@ -192,6 +193,39 @@ func (g *Gen) genCall(e *ast.FunctionCallExpression, info *typechecker.Info) val
 
 	g.ctx.ErrorfAt(diag.KindInternal, e.Span(), "no function symbol for %q", e.Name)
 	return constant.NewUndef(types.Void)
+}
+
+// fillDefaultArgs appends the default value of each missing trailing
+// parameter to provided. Defaults are evaluated at the call site (in
+// the caller's current basic block), every time the call runs: a
+// default that reads a mutable global, calls a function, or takes
+// an address sees the state at the moment of the call.
+func (g *Gen) fillDefaultArgs(
+	sym *typechecker.Symbol,
+	sig *typechecker.Signature,
+	provided []value.Value,
+	info *typechecker.Info,
+) []value.Value {
+	var params []*ast.FunctionParameter
+	switch d := sym.Decl.(type) {
+	case *ast.FunctionDeclaration:
+		params = d.Parameters
+	case *ast.ExternDeclaration:
+		params = d.Parameters
+	}
+
+	for i := len(provided); i < len(params); i++ {
+		p := params[i]
+		if p.Default == nil {
+			g.ctx.ErrorfAt(diag.KindInternal, p.Span(),
+				"missing default value for parameter %q (typechecker should have caught this)",
+				p.Name)
+			provided = append(provided, constant.NewUndef(g.llvmType(sig.Params[i])))
+			continue
+		}
+		provided = append(provided, g.genExpr(p.Default, info))
+	}
+	return provided
 }
 
 // isPtrType returns whether the type is a pointer type.

@@ -81,6 +81,10 @@ export const RULE_DECLARATIONS = {
         optional(field('is_const', KEYWORDS.const)),
         field('name', $.identifier),
         field('type', $._type),
+        optional(seq(
+          '<-',
+          field('default_value', $._expression)
+        )),
     ),
 
     // +---------------+

@@ -124,6 +124,7 @@ func (c *Checker) CheckFile(f *ast.File) *Info {
 	c.collectTypes(f)
 	c.collectFunctions(f)
 	c.checkGlobals(f)
+	c.checkDefaults(f)
 	c.checkFunctionBodies(f)
 
 	return c.info

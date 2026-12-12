@@ -1,6 +1,5 @@
 #include <stdio.h>
 
-void test(const char* a) {
-    printf("%s\n", a);
+void print(const char* str) {
+    printf("%s\n", str);
 }
-

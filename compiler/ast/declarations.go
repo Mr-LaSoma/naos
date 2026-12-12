@@ -60,6 +60,7 @@ type FunctionParameter struct {
 	Name    string
 	Type    Type
 	IsConst bool
+	Default Expression
 }
 
 func (p *FunctionParameter) String() string {
@@ -67,7 +68,12 @@ func (p *FunctionParameter) String() string {
 	if p.IsConst {
 		prefix = "const "
 	}
-	return fmt.Sprintf("%s%s %s", prefix, p.Name, p.Type.String())
+
+	def := ""
+	if p.Default != nil {
+		def = " <- " + p.Default.String()
+	}
+	return fmt.Sprintf("%s%s %s%s", prefix, p.Name, p.Type.String(), def)
 }
 
 // FunctionDeclaration is the AST node for a function declaration.

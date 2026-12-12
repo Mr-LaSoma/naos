@@ -108,6 +108,14 @@ func (p *Parser) parseFunctionParameters(node *ts.Node) []*ast.FunctionParameter
 			return nil
 		}
 
+		var defaultValue ast.Expression
+		if defNode := paramNode.ChildByFieldName("default_value"); defNode != nil {
+			defaultValue = p.parseGenericExpression(defNode)
+			if defaultValue == nil {
+				return nil
+			}
+		}
+
 		isConst := paramNode.ChildByFieldName("is_const") != nil
 
 		params = append(params, &ast.FunctionParameter{
@@ -115,6 +123,7 @@ func (p *Parser) parseFunctionParameters(node *ts.Node) []*ast.FunctionParameter
 			Name:    paramNameNode.Utf8Text(p.ctx.Src.Bytes()),
 			Type:    paramType,
 			IsConst: isConst,
+			Default: defaultValue,
 		})
 	}
 	return params

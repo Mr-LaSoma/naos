@@ -240,14 +240,14 @@ func (c *Checker) inferCall(e *ast.FunctionCallExpression) Type {
 	switch sym.Kind {
 	case SymFunc:
 		sig := sym.Type.(*Signature)
-		return c.checkCall(e, sym, sig, "function \""+e.Name+"\"")
+		return c.checkCall(e, sym, sig, "function \""+e.Name+"\"", true)
 
 	case SymType:
 		return c.inferConversion(e, sym)
 
 	case SymVar, SymConst, SymParam:
 		if sig, ok := sym.Type.(*Signature); ok {
-			return c.checkCall(e, sym, sig, "call to \""+e.Name+"\"")
+			return c.checkCall(e, sym, sig, "call to \""+e.Name+"\"", false)
 		}
 		c.errorf(e.Span(), "%q is a %s of type %s, not a function", e.Name, sym.Kind, sym.Type)
 		c.notef(sym.Span, "%q declared here", e.Name)
@@ -267,19 +267,31 @@ func (c *Checker) inferCall(e *ast.FunctionCallExpression) Type {
 }
 
 // checkCall is the shared implementation of direct and indirect calls.
-// It checks argument count and assignability, records the symbol in
-// uses, and returns the result type.
 //
-// what describes the callee in error messages, e.g. `function "f"` for
-// a direct call or `call to "fp"` for an indirect one.
+// When isDirect is true, the callee's symbol points to a function or
+// extern declaration, and its trailing defaults relax the minimum
+// argument count. Indirect calls have no defaults (Signatures do not
+// carry them).
 func (c *Checker) checkCall(
 	e *ast.FunctionCallExpression,
 	sym *Symbol,
 	sig *Signature,
 	what string,
+	isDirect bool,
 ) Type {
-	if len(e.Arguments) != len(sig.Params) {
-		c.errorf(e.Span(), "%s expects %d argument(s), got %d",
+	req := len(sig.Params)
+	if isDirect {
+		req -= defaultCount(sym)
+	}
+
+	if len(e.Arguments) < req {
+		c.errorf(e.Span(), "%s expects at least %d argument(s), got %d",
+			what, req, len(e.Arguments))
+		if sym.Decl != nil {
+			c.notef(sym.Span, "%q declared here", e.Name)
+		}
+	} else if len(e.Arguments) > len(sig.Params) {
+		c.errorf(e.Span(), "%s expects at most %d argument(s), got %d",
 			what, len(sig.Params), len(e.Arguments))
 		if sym.Decl != nil {
 			c.notef(sym.Span, "%q declared here", e.Name)

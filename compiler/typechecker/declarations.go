@@ -121,6 +121,9 @@ func (c *Checker) declareExtern(ed *ast.ExternDeclaration) {
 		if p.IsConst {
 			c.errorf(p.Span(), "extern functions cannot have const parameters")
 		}
+		if hasInternalConst(p.Type) {
+			c.errorf(p.Span(), "extern function parameter cannot have const qualified type")
+		}
 	}
 	sig := c.buildSignature(ed.Name, ed.Parameters, ed.ReturnType)
 	sym := &Symbol{Name: ed.Name, Kind: SymFunc, Type: sig, Decl: ed, Span: ed.Span()}
@@ -132,6 +135,20 @@ func (c *Checker) declareExtern(ed *ast.ExternDeclaration) {
 		name = ed.CName
 	}
 	c.registerLLVMName(name, sym)
+}
+
+// hasPointerConst reports whether the AST type contains a const-qualified
+// pointer anywhere in its structure. Used to reject "*const T",
+// "[*]const T", "**const T", "*const *T", etc. in extern parameter
+// types.
+func hasInternalConst(t ast.Type) bool {
+	switch t := t.(type) {
+	case *ast.PointerType:
+		return t.Const || hasInternalConst(t.Inner)
+	case *ast.ArrayPtrType:
+		return t.Const || hasInternalConst(t.Elem)
+	}
+	return false
 }
 
 // insertFunction binds a function symbol in the global scope, sharing
@@ -210,6 +227,85 @@ func (c *Checker) checkVariable(
 	sym := &Symbol{Name: name, Kind: kind, Type: t, Decl: node, Span: node.Span()}
 	c.info.defs[node] = sym
 	c.declare(sym, strict)
+}
+
+// +-------------------------+
+// | Pass 2b: Default Values |
+// +-------------------------+
+
+// checkDefaults validates the defaults of every function / extern.
+//
+// A default may be any expression assignable to the parameter's type.
+// It is checked in the current (global) scope, NOT in the function's
+// parameter scope: a default cannot reference other parameters.
+//
+// Runs after checkGlobals so that globals referenced by defaults are
+// already in scope.
+func (c *Checker) checkDefaults(f *ast.File) {
+	for _, d := range f.Declarations {
+		var params []*ast.FunctionParameter
+		var decl ast.Node
+		switch dd := d.(type) {
+		case *ast.FunctionDeclaration:
+			params = dd.Parameters
+			decl = dd
+		case *ast.ExternDeclaration:
+			params = dd.Parameters
+			decl = dd
+		default:
+			continue
+		}
+
+		sym := c.info.defs[decl]
+		if sym == nil {
+			continue
+		}
+		sig, ok := sym.Type.(*Signature)
+		if !ok {
+			continue
+		}
+
+		seenDefault := false
+		for i, p := range params {
+			if p.Default == nil {
+				if seenDefault {
+					c.errorf(p.Span(),
+						"parameter %q has no default, but a previous parameter does",
+						p.Name)
+				}
+				continue
+			}
+			seenDefault = true
+
+			paramType := sig.Params[i]
+			if paramType == Invalid {
+				continue
+			}
+			c.checkAssignable(p.Default, paramType)
+		}
+	}
+}
+
+// defaultCount returns the number of trailing parameters of a function
+// that have a default value. It returns 0 for symbols whose
+// declaration is not a function (e.g. a function-typed variable).
+func defaultCount(sym *Symbol) int {
+	var params []*ast.FunctionParameter
+	switch d := sym.Decl.(type) {
+	case *ast.FunctionDeclaration:
+		params = d.Parameters
+	case *ast.ExternDeclaration:
+		params = d.Parameters
+	default:
+		return 0
+	}
+	n := 0
+	for _, p := range params {
+		if p.Default != nil {
+			n++
+		}
+	}
+	return n
 }
 
 // +--------------------------+

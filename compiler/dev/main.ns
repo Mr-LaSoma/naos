@@ -1,11 +1,11 @@
 link "test.c";
 
+extern "print" c_print(msg *u8) -> void;
 
-// Now we can take the referance of types so, we can talk with the C ABI
-extern test(a *[14]u8) -> void;
+const x <- u8(4);
 
 fn main() -> int {
-    var x [14]u8 <- "Hello, World!\0";
-    test(&x);
+    var y <- x;
+    c_print(&y);
     return 0;
 }
