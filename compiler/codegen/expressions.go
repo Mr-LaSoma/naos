@@ -24,6 +24,9 @@ func (g *Gen) genExpr(e ast.Expression, info *typechecker.Info) value.Value {
 	case *ast.BoolExpression:
 		return constant.NewBool(e.Value)
 
+	case *ast.StringExpression:
+		return stringConstant(e.Value)
+
 	case *ast.ZeroValueExpression:
 		return constant.NewZeroInitializer(g.llvmType(info.TypeOf(e)))
 

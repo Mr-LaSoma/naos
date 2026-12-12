@@ -46,6 +46,7 @@ func init() {
 		"integer_literal":          (*Parser).parseIntegerLiteral,
 		"float_literal":            (*Parser).parseFloatLiteral,
 		"bool_literal":             (*Parser).parseBoolLiteral,
+		"string_literal":           (*Parser).parseStringLiteral,
 		"identifier":               (*Parser).parseWordExpression,
 		"array_expression":         (*Parser).parseArrayExpression,
 		"function_call_expression": (*Parser).parseFunctionCallExpression,

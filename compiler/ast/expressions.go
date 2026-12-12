@@ -40,6 +40,16 @@ type BoolExpression struct {
 func (e *BoolExpression) Expression()    {}
 func (e *BoolExpression) String() string { return strconv.FormatBool(e.Value) }
 
+// StringExpression is a string literal
+// There is no null terminator: "hello" is exactly 5 bytes.
+type StringExpression struct {
+	Meta
+	Value string
+}
+
+func (e *StringExpression) Expression()    {}
+func (e *StringExpression) String() string { return strconv.Quote(e.Value) }
+
 // WordExpression is an identifier used as a value.
 type WordExpression struct {
 	Meta

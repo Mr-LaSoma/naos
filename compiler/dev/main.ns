@@ -1,28 +1,11 @@
-// - add nested multi line comments,
-//
-//
-// - add str builtin type:
-// str is the builtin type of the string allocated in the stack,
-// because heap allocated string will be part of the stdlib wrote in naos
-
-/*
- *
- *
- * /* */
- *
-*/
-
-
-
-
 link "test.c";
 
 
-extern print(str *const u8) -> void;
-extern get_string() -> *const u8;
+// this won't work since [N]T doesn't have a C rappresentation
+extern test(a [5]u8) -> void;
 
 fn main() -> int {
-    var x *int;
-    print(get_string());
+    var x <- "hello";
+    test(x);
     return 0;
 }

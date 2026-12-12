@@ -1,10 +1,6 @@
 #include <stdio.h>
 
-
-void print(const char* str) {
-    printf(str);
+void test(const char* a) {
+    printf("%.*s\n", 5, a);
 }
 
-const char* get_string() {
-    return "Hello World\n";
-}

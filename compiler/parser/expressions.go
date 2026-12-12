@@ -57,6 +57,17 @@ func (p *Parser) parseBoolLiteral(node *ts.Node) ast.Node {
 	return nil
 }
 
+// parseStringLiteral parses a string literal and stores its decoded
+// content (escapes resolved) on the AST node. The type of the node
+// is decided by the typechecker ([len(bytes)]u8).
+func (p *Parser) parseStringLiteral(node *ts.Node) ast.Node {
+	raw := node.Utf8Text(p.ctx.Src.Bytes())
+	return &ast.StringExpression{
+		Meta:  ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},
+		Value: unquote(raw),
+	}
+}
+
 func (p *Parser) parseWordExpression(node *ts.Node) ast.Node {
 	return &ast.WordExpression{
 		Meta: ast.Meta{Span_: diag.SpanFromNode(node, p.ctx.Src)},

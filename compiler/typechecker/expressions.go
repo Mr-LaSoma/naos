@@ -29,6 +29,9 @@ func (c *Checker) inferExprInner(e ast.Expression, hint Type) Type {
 	case *ast.BoolExpression:
 		return Bool
 
+	case *ast.StringExpression:
+		return c.inferString(e)
+
 	case *ast.WordExpression:
 		return c.inferWord(e)
 
@@ -132,6 +135,14 @@ func (c *Checker) inferFloat(e *ast.FloatExpression, hint Type) Type {
 	}
 
 	return t
+}
+
+// inferString types a string literal as [N]u8, where N is the number
+// of bytes in the literal (no null terminator). The hint is ignored:
+// a string literal always has its natural [N]u8 type; the caller
+// checks assignability against the expected type.
+func (c *Checker) inferString(e *ast.StringExpression) Type {
+	return &Array{Len: len(e.Value), Elem: U8}
 }
 
 // +-------------+

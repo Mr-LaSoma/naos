@@ -85,6 +85,23 @@ func (g *Gen) llvmBasic(b *typechecker.Basic) types.Type {
 	return types.Void
 }
 
+// stringConstant builds an LLVM [N x i8] constant from the bytes of s.
+//
+// No null terminator is appended: "hi" is [2 x i8] { i8 104, i8 105 }.
+func stringConstant(s string) constant.Constant {
+	b := []byte(s)
+	arrT := types.NewArray(uint64(len(b)), types.I8)
+	if len(b) == 0 {
+		return constant.NewZeroInitializer(arrT)
+	}
+	elems := make([]constant.Constant, len(b))
+	for i, c := range b {
+		// int8(c) yields the signed value whose 8-bit pattern equals c.
+		elems[i] = constant.NewInt(types.I8, int64(int8(c)))
+	}
+	return constant.NewArray(arrT, elems...)
+}
+
 // genConstExpr generates a constant for a global initializer. It only
 // supports the expressions that are legal in a constant context:
 // literals, zero values, and references to other globals.
@@ -122,6 +139,9 @@ func (g *Gen) genConstExpr(e ast.Expression, info *typechecker.Info) constant.Co
 
 	case *ast.BoolExpression:
 		return constant.NewBool(e.Value)
+
+	case *ast.StringExpression:
+		return stringConstant(e.Value)
 
 	case *ast.ArrayExpression:
 		arrT, ok := g.llvmType(info.TypeOf(e)).(*types.ArrayType)

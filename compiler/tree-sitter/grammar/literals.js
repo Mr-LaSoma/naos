@@ -67,8 +67,7 @@ export const RULE_LITERALS = {
 
     bool_literal: $ => choice("false", "true"),
 
-    // String literal: "..." with standard escapes. Used only inside
-    // link_declaration, never as an expression (for now ;> ).
+    // String literal: "..." with standard escapes.
     string_literal: $ => token(seq(
         '"',
         repeat(choice(
@@ -85,5 +84,6 @@ export const RULE_LITERALS = {
         $.float_literal,
         $.identifier,
         $.bool_literal,
+        $.string_literal,
     ),
 }
