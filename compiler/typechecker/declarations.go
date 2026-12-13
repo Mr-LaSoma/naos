@@ -294,8 +294,10 @@ func defaultCount(sym *Symbol) int {
 	switch d := sym.Decl.(type) {
 	case *ast.FunctionDeclaration:
 		params = d.Parameters
+
 	case *ast.ExternDeclaration:
 		params = d.Parameters
+
 	default:
 		return 0
 	}

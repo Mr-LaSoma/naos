@@ -1,20 +1,16 @@
-// ============================================================
-// Comments
-// ============================================================
-//
-// Two forms, both modeled on C:
-//
-//   // line comment           (until end of line)
-//
-// They are declared as tree-sitter "extras" in grammar.js, so they
-// are lexed (and therefore highlightable) but never become
-// significant children of the surrounding rules.
+// +----------+
+// | Comments |
+// +----------+
 
+// RULE_COMMENTS contains only the rule for the line_comment,
+// block_comment is currently declared in the tree-sitter scanner
+//
+// NOTE: comments are put in the 'extra' rule of tree-sitter, so they are able
+// to be written everywhere
 export const RULE_COMMENTS = {
 
-    // "//" followed by any characters except a newline. The trailing
-    // newline is left to the whitespace rule, so two consecutive
-    // line comments are two tokens, not one.
+    // line_comment is the rule that parses the "//" comment.
+    // This rule parses two "//" and any characters expect a newline.
     line_comment: $ => token(seq(
         '//',
         /[^\n]*/,

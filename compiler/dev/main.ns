@@ -1,8 +1,8 @@
-type type <= int;
+link "utils.c";
 
-fn test() -> type {}
+extern print(n [*]int) -> void;
 
 fn main() -> int {
-    test();
     return 0;
 }
+

@@ -1,0 +1,20 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "lib": [
+            "ES2022"
+        ],
+        "module": "CommonJS",
+        "moduleResolution": "node",
+        "types": [
+            "tree-sitter-cli/dsl"
+        ],
+        "strict": true,
+        "skipLibCheck": true,
+        "rootDir": "./grammar",
+        "outDir": "./build"
+    },
+    "include": [
+        "grammar/**/*.ts"
+    ]
+}
