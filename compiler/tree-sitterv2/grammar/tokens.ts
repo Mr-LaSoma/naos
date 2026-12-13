@@ -5,18 +5,18 @@
  * NOTE: this contains only keywords, not other biltins.
  */
 export const KEYWORDS = {
-    var: "var",
-    const: "const",
-    fn: "fn",
-    return: "return",
-    type: "type",
-    link: "link",
-    extern: "extern",
+  /**var*/var: "var",
+  /**const*/const: "const",
+  /**fn*/fn: "fn",
+  /**return*/return: "return",
+  /**type*/type: "type",
+  /**link*/link: "link",
+  /**extern*/extern: "extern",
 
-    // true and false keywords are special, because they are keywords
-    // that are being treated by the language as literals (see literal_bool)
-    true: "true",
-    false: "false",
+  // true and false keywords are special, because they are keywords
+  // that are being treated by the language as literals (see literal_bool)
+  /**true*/true: "true",
+  /**false*/false: "false",
 } as const;
 
 /**
@@ -25,7 +25,35 @@ export const KEYWORDS = {
  *
  * NOTE: this should contains every symbol of the grammar (e.g. '->', '.').
  */
-export const SYMBOLS = {}
+export const SYMBOLS = {
+  /****/star: "*",
+  /**[*/lbracket: "[",
+  /**]*/rbracket: "]",
+  /**->*/larrow: "<-",
+  /**<-*/rarrow: "->",
+  /**(*/lparenthesis: "(",
+  /**)*/rparenthesis: ")",
+  /**,*/comma: ",",
+  /**-*/sub: "-",
+  /**+*/add: "+",
+  /**!*/not: "!",
+  /**~*/tilde: "~",
+  /**&*/band: "&",
+  /**^*/bxor: "^",
+  /**|*/bor: "|",
+  /**\/*/slash: "/",
+  /**%*/mod: "%",
+  /**<<*/lshift: "<<",
+  /**>>*/rshift: ">>",
+  /**<*/less: "<",
+  /**<=*/less_equal: "<=",
+  /**>*/greater: ">",
+  /**>=*/greater_equal: ">=",
+  /**==*/equal: "==",
+  /**!=*/not_equal: "!=",
+  /**||*/or: "||",
+  /**&&*/and: "&&",
+}
 
 /**
  * MISSING is the collection of tokens that should go on top of
@@ -36,5 +64,28 @@ export const SYMBOLS = {}
  * collide with other rules.
  */
 export const MISSING = {
-    literal: "<literal>",
+  type: "<type>",
+  literal: "<literal>",
+  source_file: "<source_file>",
+  expression: "<expression>",
+  declaration: "<declaration>",
+}
+
+
+/**
+ * PRECS is the collection of precedence for prat parsing the expressions
+ * of the Naos language.
+ */
+export const PRECS = {
+  /**||*/or: 1,
+  /**&&*/and: 2,
+  /**|*/bit_or: 3,
+  /**^*/bit_xor: 4,
+  /**&*/bit_and: 5,
+  /**== !=*/equality: 6,
+  /**< <= > >=**/comparison: 7,
+  /**<< >>*/shift: 8,
+  /**+ -*/additive: 9,
+  /*** / %*/multiplicative: 10,
+  /**- + ! ~*/unary: 11,
 }

@@ -4,14 +4,19 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "tsc && tree-sitter generate build/grammar.js",
+    "test": "npm run build && tree-sitter test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "tree-sitter-cli": "^0.27.2",
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "tree-sitter": "^0.25.1"
   }
 }

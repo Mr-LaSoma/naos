@@ -1,5 +1,6 @@
 import { NaosRuleGroup, NaosRulesContext } from "./common";
-import { KEYWORDS, MISSING } from "./tokens";
+import { KEYWORDS, MISSING, SYMBOLS } from "./tokens";
+import { separated_by } from "./utils";
 
 // +----------+
 // | Integers |
@@ -19,7 +20,7 @@ import { KEYWORDS, MISSING } from "./tokens";
 
 const DEC_DIGIT0 = "[0-9]";
 const DEC_DIGIT1 = "[1-9]";
-const DEC_NUMBER = `(?:0|${DEC_DIGIT1}(?:_?${DEC_DIGIT0})*`;
+const DEC_NUMBER = `(?:0|${DEC_DIGIT1}(?:_?${DEC_DIGIT0})*)`;
 export const REGEXP_DEC_NUMBER = new RegExp(DEC_NUMBER);
 
 
@@ -88,103 +89,121 @@ export const REGEXP_IDENTIFIER = new RegExp(IDENTIFIER);
  *
  * NOTE: most of them are just choices of regexp.
  */
-export const LITERALS_RULES: NaosRuleGroup = {
-    // +----------+
-    // | Integers |
-    // +----------+
+export const LITERALS_RULES = {
+  // +----------+
+  // | Integers |
+  // +----------+
 
-    /**
-     * literal_integer is the rule that parse any kind of
-     * syntax for integers literal.
-     *
-     * NOTE: octal legacy notation is not supported (by design).
-     */
-    literal_integer: ($: NaosRulesContext) => choice(
-        field("is_hex", REGEXP_HEX_NUMBER),
-        field("is_oct", REGEXP_OCT_NUMBER),
-        field("is_bin", REGEXP_BIN_NUMBER),
+  /**
+   * literal_integer is the rule that parse any kind of
+   * syntax for integers literal.
+   *
+   * NOTE: octal legacy notation is not supported (by design).
+   */
+  literal_integer: ($: NaosRulesContext) => choice(
+    field("is_hex", REGEXP_HEX_NUMBER),
+    field("is_oct", REGEXP_OCT_NUMBER),
+    field("is_bin", REGEXP_BIN_NUMBER),
 
-        // this should stay at the bottom, so it won't catch
-        // 0 without a suffixed ('x', 'o', 'b').
-        field("is_dec", REGEXP_DEC_NUMBER),
-    ),
+    // this should stay at the bottom, so it won't catch
+    // 0 without a suffixed ('x', 'o', 'b').
+    field("is_dec", REGEXP_DEC_NUMBER),
+  ),
 
-    // +--------+
-    // | Floats |
-    // +--------+
+  // +--------+
+  // | Floats |
+  // +--------+
 
-    literal_float: ($: NaosRulesContext) => choice(
+  literal_float: ($: NaosRulesContext) => choice(
 
-    ),
+  ),
 
-    // +-------+
-    // | Bools |
-    // +-------+
+  // +-------+
+  // | Bools |
+  // +-------+
 
-    /**
-     * literal_bool is the rule that parse any kind of
-     * syntax for boolean literals
-     *
-     * NOTE: see true and false KEYWORDS
-     */
-    literal_bool: ($: NaosRulesContext) => choice(
-        field("is_true", KEYWORDS.true),
-        field("is_false", KEYWORDS.false),
-    ),
+  /**
+   * literal_bool is the rule that parse any kind of
+   * syntax for boolean literals
+   *
+   * NOTE: see true and false KEYWORDS
+   */
+  literal_bool: ($: NaosRulesContext) => choice(
+    field("is_true", KEYWORDS.true),
+    field("is_false", KEYWORDS.false),
+  ),
 
-    // +---------+
-    // | Strings |
-    // +---------+
+  // +---------+
+  // | Strings |
+  // +---------+
 
-    /**
-     * _literal_string_unquoted is the rule that parses any kind of
-     * valid string element.
-     *
-     * NOTE: this doesn't includes quotes
-     */
-    _literal_string_unquoted: ($: NaosRulesContext) => repeat1(choice(
-        /[^"\\\n]/,
-        /\\./,
+  /**
+   * _literal_string_unquoted is the rule that parses any kind of
+   * valid string element.
+   *
+   * NOTE: this doesn't includes quotes
+   */
+  _literal_string_unquoted: ($: NaosRulesContext) => repeat1(choice(
+    token.immediate(prec(1, /[^"\\\n]+/)),
+    token.immediate(/\\./),
+  )),
+
+  /**
+   * literal_string is the rule that parses any kind of valid
+   * string inside the Naos language.
+   */
+  literal_string: ($: NaosRulesContext) => seq(
+    '"',
+    optional(field("unquoted", $._literal_string_unquoted)),
+    '"',
+  ),
+
+  // +-------+
+  // | Array |
+  // +-------+
+
+  /**
+   * literal_array is the rule that parses any array literal.
+   */
+  literal_array: ($: NaosRulesContext) => seq(
+    SYMBOLS.lbracket,
+    optional(separated_by(
+      field('element', $._expression),
+      SYMBOLS.comma,
+      true,
     )),
+    SYMBOLS.rbracket,
+  ),
 
-    /**
-     * literal_string is the rule that parses any kind of valid
-     * string inside the Naos language.
-     */
-    literal_string: ($: NaosRulesContext) => token(seq(
-        '"',
-        optional(field("unquoted", $._literal_string_unquoted)),
-        '"',
-    )),
-
-    // +------------+
-    // | Identifier |
-    // +------------+
+  // +------------+
+  // | Identifier |
+  // +------------+
 
 
-    /**
-     * literal_identifier is the rule that parses any kind of valid
-     * identifier inside the Naos language.
-     */
-    literal_identifier: ($: NaosRulesContext) => token(REGEXP_IDENTIFIER),
+  /**
+   * literal_identifier is the rule that parses any kind of valid
+   * identifier inside the Naos language.
+   */
+  literal_identifier: ($: NaosRulesContext) => token(REGEXP_IDENTIFIER),
 
-    // +----------+
-    // | Literals |
-    // +----------+
+  // +----------+
+  // | Literals |
+  // +----------+
 
-    /**
-     * _literal is the generic literals rule, this contains every type of
-     * literal rules.
-     */
-    _literal: ($: NaosRulesContext) => choice(
-        // this should be always on top, to make for better tree-sitter's
-        // error strings.
-        MISSING.literal,
+  /**
+   * _literal is the generic literals rule, this contains every type of
+   * literal rules.
+   */
+  _literal: ($: NaosRulesContext) => choice(
+    // this should be always on top, to make for better tree-sitter's
+    // error strings.
+    MISSING.literal,
 
-        $.literal_integer,
-        $.literal_float,
-        $.literal_bool,
-        $.literal_string,
-        $.literal_identifier,
-    ),
-};
+    $.literal_integer,
+    $.literal_float,
+    $.literal_bool,
+    $.literal_string,
+    $.literal_array,
+    $.literal_identifier,
+  ),
+} satisfies NaosRuleGroup;
