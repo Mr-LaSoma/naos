@@ -12,6 +12,9 @@ export const KEYWORDS = {
   /**type*/type: "type",
   /**link*/link: "link",
   /**extern*/extern: "extern",
+  /**file*/file: "file",
+  /**path*/path: "path",
+  /**flags*/flags: "flags",
 
   // true and false keywords are special, because they are keywords
   // that are being treated by the language as literals (see literal_bool)
@@ -29,8 +32,11 @@ export const SYMBOLS = {
   /****/star: "*",
   /**[*/lbracket: "[",
   /**]*/rbracket: "]",
+  /**{*/lbrace: "{",
+  /**}*/rbrace: "}",
   /**->*/larrow: "<-",
   /**<-*/rarrow: "->",
+  /**<=*/rbig_arrow: "<=",
   /**(*/lparenthesis: "(",
   /**)*/rparenthesis: ")",
   /**,*/comma: ",",
@@ -53,7 +59,8 @@ export const SYMBOLS = {
   /**!=*/not_equal: "!=",
   /**||*/or: "||",
   /**&&*/and: "&&",
-}
+  /**;*/semicolon: ";",
+} as const;
 
 /**
  * MISSING is the collection of tokens that should go on top of
@@ -69,7 +76,7 @@ export const MISSING = {
   source_file: "<source_file>",
   expression: "<expression>",
   declaration: "<declaration>",
-}
+} as const;
 
 
 /**
@@ -88,4 +95,4 @@ export const PRECS = {
   /**+ -*/additive: 9,
   /*** / %*/multiplicative: 10,
   /**- + ! ~*/unary: 11,
-}
+} as const;

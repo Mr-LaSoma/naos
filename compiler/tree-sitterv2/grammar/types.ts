@@ -1,6 +1,6 @@
 import { NaosRuleGroup, NaosRulesContext } from "./common";
 import { KEYWORDS, MISSING, SYMBOLS } from "./tokens";
-import { separated_by } from "./utils";
+import { list_of, separated_by } from "./utils";
 
 /**
  * TYPES_RULES is the collection of rules to parse any valid
@@ -88,13 +88,10 @@ export const TYPES_RULES = {
    * type_function_parameter_list is the rule that parses function pointer's
    * parameters list.
    */
-  type_function_parameter_list: ($: NaosRulesContext) => seq(
+  type_function_parameter_list: ($: NaosRulesContext) => list_of(
     SYMBOLS.lparenthesis,
-    optional(separated_by(
-      field('parameter_type', $._type),
-      ',',
-      true,
-    )),
+    'parameter_type', $._type,
+    SYMBOLS.comma, "can",
     SYMBOLS.rparenthesis,
   ),
 

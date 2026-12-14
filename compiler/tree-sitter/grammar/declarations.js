@@ -7,20 +7,6 @@ export const RULE_DECLARATIONS = {
   // | Variable Declarations |
   // +-----------------------+
 
-  _generic_variable_declaration: $ => seq(
-    field('name', $.identifier),
-    choice(
-      seq(
-
-      )
-    )
-  ),
-
-
-  _common_var_declaration: $ => seq(
-    KEYWORDS.var,
-
-  ),
 
   // +---------------+
   // | Variable Decl |

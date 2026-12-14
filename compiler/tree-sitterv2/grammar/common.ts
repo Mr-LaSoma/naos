@@ -17,6 +17,7 @@ export type NaosTreeSitterRules =
   | "_literal_string_unquoted"
   | "literal_string"
   | "literal_array"
+  | "literal_array_string"
   | "literal_identifier"
   | "_literal"
 
@@ -57,7 +58,38 @@ export type NaosTreeSitterRules =
   | "_declaration_common_constant"
   | "declaration_variable"
   | "declaration_constant"
+  | "_declaration_function_like"
+  | "declaration_function_parameters_list"
+  | "declaration_named_function_parameter"
+  | "declaration_unnamed_function_parameter"
+  | "declaration_normal_function"
+  | "declaration_extern_function"
+  | "declaration_new_type"
+  | "declaration_alias_type"
+  | "declaration_link_file_directive"
+  | "declaration_link_path_directive"
+  | "declaration_link_flags_directive"
+  | "declaration_link_force_file_directive"
+  | "_declaration_link"
   | "_declaration"
+
+  // +------------+
+  // | Statements |
+  // +------------+
+  | "statement_block"
+  | "_statement_common_return"
+  | "statement_return"
+  | "statement_return_wsemicolon"
+  | "statement_function_call"
+  | "statement_function_call_wsemicolon"
+  | "statement_variable_definition"
+  | "statement_variable_definition_wsemicolon"
+  | "statement_constant_definition"
+  | "statement_constant_definition_wsemicolon"
+  | "_statement_common_assign"
+  | "statement_assign"
+  | "statement_assign_wsemicolon"
+  | "_statement"
 
 
 

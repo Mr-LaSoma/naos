@@ -1,6 +1,6 @@
 import { NaosRuleGroup, NaosRulesContext } from "./common";
 import { KEYWORDS, MISSING, SYMBOLS } from "./tokens";
-import { separated_by } from "./utils";
+import { list_of, separated_by } from "./utils";
 
 // +----------+
 // | Integers |
@@ -74,10 +74,43 @@ const BIN_DIGIT0 = "[01]"
 const BIN_NUMBER = `0b${BIN_DIGIT0}(?:_?${BIN_DIGIT0})*`
 export const REGEXP_BIN_NUMBER = new RegExp(BIN_NUMBER);
 
+// +-------+
+// | Float |
+// +-------+
+
+/**
+ * FLOATING RULES
+ * 
+ * those are the regexp rules to parse any floating point number, they are devided
+ * into 3 strings and 2 regexp
+ * 
+ * - DEC_NUMBER0             -> DEC_NUMBER that can start with a 0.
+ * - FLOAT_NUMBER            -> rule to parse normal floating point number.
+ * - FLOAT_NUMBER_EXP        -> rule to parse exponent floating point number.
+ * - REGEXP_FLOAT_NUMBER     -> regexp of FLOAT_NUMBER.
+ * - REGEXP_FLOAT_NUMBER_EXP -> regexp of FLOAT_NUMBER_EXP
+ */
+
+const DEC_NUMBER0 = `${DEC_DIGIT0}(?:_?${DEC_DIGIT0})`;
+const FLOAT_NUMBER = `${DEC_NUMBER}\\.${DEC_NUMBER0}`;
+const FLOAT_NUMBER_EXP = `(?:${DEC_NUMBER}|${FLOAT_NUMBER})[eE][+-]?${DEC_NUMBER0}`;
+export const REGEXP_FLOAT_NUMBER = new RegExp(FLOAT_NUMBER);
+export const REGEXP_FLOAT_NUMBER_EXP = new RegExp(FLOAT_NUMBER_EXP);
+
 
 // +------------+
 // | Identifier |
 // +------------+
+
+/**
+ * IDENTIFIER RULES
+ * 
+ * those are the regexp rules to parse any identifier, they are devided
+ * into 1 string and 1 regexp.
+ * 
+ * - IDENTIFIER        -> rule to parse any valid identifier.
+ * - REGEXP_IDENTIFIER -> regexp of IDENTIFIER.
+ */
 
 const IDENTIFIER = `[_a-zA-Z][_a-zA-Z0-9]*`;
 export const REGEXP_IDENTIFIER = new RegExp(IDENTIFIER);
@@ -114,8 +147,15 @@ export const LITERALS_RULES = {
   // | Floats |
   // +--------+
 
+  /**
+   * literal_float is the rule that parses any kind of
+   * floating point number syntax.
+   * 
+   * NOTE: in Naos point syntaxs (.0, 1., ecc...) are not supported.
+   */
   literal_float: ($: NaosRulesContext) => choice(
-
+    field("is_norm", REGEXP_FLOAT_NUMBER),
+    field("is_exp", REGEXP_FLOAT_NUMBER_EXP),
   ),
 
   // +-------+
@@ -165,14 +205,22 @@ export const LITERALS_RULES = {
   /**
    * literal_array is the rule that parses any array literal.
    */
-  literal_array: ($: NaosRulesContext) => seq(
+  literal_array: ($: NaosRulesContext) => list_of(
     SYMBOLS.lbracket,
-    optional(separated_by(
-      field('element', $._expression),
-      SYMBOLS.comma,
-      true,
-    )),
+    'element', $._expression,
+    SYMBOLS.comma, "can",
     SYMBOLS.rbracket,
+  ),
+
+  /**
+   * literal_array_string is the rule that parses an array literal
+   * containing only strings literals.
+   */
+  literal_array_string: ($: NaosRulesContext) => list_of(
+    SYMBOLS.lbracket,
+    'element', $.literal_string,
+    SYMBOLS.comma, "can",
+    SYMBOLS.lbracket,
   ),
 
   // +------------+
@@ -183,6 +231,8 @@ export const LITERALS_RULES = {
   /**
    * literal_identifier is the rule that parses any kind of valid
    * identifier inside the Naos language.
+   * 
+   * NOTE: techincally '_' is a valid identifier.
    */
   literal_identifier: ($: NaosRulesContext) => token(REGEXP_IDENTIFIER),
 

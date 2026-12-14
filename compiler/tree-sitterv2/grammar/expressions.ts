@@ -1,6 +1,6 @@
 import { NaosRuleGroup, NaosRulesContext } from "./common";
 import { MISSING, PRECS, SYMBOLS } from "./tokens";
-import { separated_by } from "./utils";
+import { list_of, separated_by } from "./utils";
 
 /**
 * EXPRESSION_RULES is the collection of rules that parses
@@ -27,13 +27,10 @@ export const EXPRESSION_RULES = {
    * expression_function_call_arguments_list is the rule that parses
    * the list of arguments of any function call.
    */
-  expression_function_call_arguments_list: ($: NaosRulesContext) => seq(
+  expression_function_call_arguments_list: ($: NaosRulesContext) => list_of(
     SYMBOLS.lparenthesis,
-    optional(separated_by(
-      field('argument', $._expression),
-      SYMBOLS.comma,
-      true,
-    )),
+    'arguement', $._expression,
+    SYMBOLS.comma, "can",
     SYMBOLS.rparenthesis,
   ),
 
