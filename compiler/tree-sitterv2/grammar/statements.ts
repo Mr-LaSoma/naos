@@ -159,6 +159,11 @@ export const STATEMENT_RULES = {
    */
   _statement: ($: NaosRulesContext) => choice(
     $.statement_block,
+    $.statement_assign,
+    $.statement_constant_definition,
+    $.statement_variable_definition,
+    $.statement_function_call,
+    $.statement_return,
   ),
 
 } satisfies NaosRuleGroup;

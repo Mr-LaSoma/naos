@@ -116,6 +116,6 @@ export const TYPES_RULES = {
     $.type_function,
 
     // this is to handle user created types
-    $.literal_integer,
+    $.literal_identifier,
   ),
 } satisfies NaosRuleGroup;

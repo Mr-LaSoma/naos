@@ -1,7 +1,8 @@
-import { NaosTreeSitterRules } from "./common";
+import { NaosRulesContext, NaosTreeSitterRules } from "./common";
 import { DECLARATION_RULES } from "./declarations";
 import { EXPRESSION_RULES } from "./expressions";
 import { LITERALS_RULES } from "./literals";
+import { STATEMENT_RULES } from "./statements";
 import { TYPES_RULES } from "./types";
 
 /**
@@ -28,7 +29,7 @@ export = grammar<NaosTreeSitterRules>({
    * because tree-sitter's regex based tokens cannot parse
    * arbitrary comment nesting.
    */
-  externals: ($) => [
+  externals: ($: any) => [
     $.comment_block,
     $.comment_line,
   ],
@@ -37,18 +38,19 @@ export = grammar<NaosTreeSitterRules>({
    * Extras are rules that may appear anywhere between other significant
    * rules, and that the tree-sitter parser skips automatically.
    */
-  extras: ($) => [
+  extras: ($: any) => [
     /[ \t\r\n]/,
     $.comment_block,
     $.comment_line,
   ],
 
   rules: {
-    source_file: ($) => repeat($._declaration),
+    source_file: ($: NaosRulesContext) => repeat($._declaration),
 
     ...DECLARATION_RULES,
     ...EXPRESSION_RULES,
     ...LITERALS_RULES,
     ...TYPES_RULES,
+    ...STATEMENT_RULES,
   }
 });

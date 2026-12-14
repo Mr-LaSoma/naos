@@ -77,7 +77,7 @@ export const DECLARATION_RULES = {
   _declaration_function_like: ($: NaosRulesContext) => seq(
     field('name', $.literal_identifier),
     field('parameters', $.declaration_function_parameters_list),
-    SYMBOLS.larrow,
+    SYMBOLS.rarrow,
     field('return_type', $._type),
   ),
 

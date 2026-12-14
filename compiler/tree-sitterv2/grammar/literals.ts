@@ -220,7 +220,7 @@ export const LITERALS_RULES = {
     SYMBOLS.lbracket,
     'element', $.literal_string,
     SYMBOLS.comma, "can",
-    SYMBOLS.lbracket,
+    SYMBOLS.rbracket,
   ),
 
   // +------------+

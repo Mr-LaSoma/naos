@@ -1,0 +1,2138 @@
+[
+  {
+    "type": "declaration_alias_type",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_identifier",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<type>",
+            "named": false
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "type_array",
+            "named": true
+          },
+          {
+            "type": "type_arrpointer",
+            "named": true
+          },
+          {
+            "type": "type_builtin",
+            "named": true
+          },
+          {
+            "type": "type_function",
+            "named": true
+          },
+          {
+            "type": "type_pointer",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "declaration_constant",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_identifier",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "<type>",
+            "named": false
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "type_array",
+            "named": true
+          },
+          {
+            "type": "type_arrpointer",
+            "named": true
+          },
+          {
+            "type": "type_builtin",
+            "named": true
+          },
+          {
+            "type": "type_function",
+            "named": true
+          },
+          {
+            "type": "type_pointer",
+            "named": true
+          }
+        ]
+      },
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<expression>",
+            "named": false
+          },
+          {
+            "type": "<literal>",
+            "named": false
+          },
+          {
+            "type": "expression_binary",
+            "named": true
+          },
+          {
+            "type": "expression_function_call",
+            "named": true
+          },
+          {
+            "type": "expression_parenthesized",
+            "named": true
+          },
+          {
+            "type": "expression_unary",
+            "named": true
+          },
+          {
+            "type": "literal_array",
+            "named": true
+          },
+          {
+            "type": "literal_bool",
+            "named": true
+          },
+          {
+            "type": "literal_float",
+            "named": true
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "literal_integer",
+            "named": true
+          },
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "declaration_extern_function",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_identifier",
+            "named": true
+          }
+        ]
+      },
+      "parameters": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "declaration_function_parameters_list",
+            "named": true
+          }
+        ]
+      },
+      "return_type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<type>",
+            "named": false
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "type_array",
+            "named": true
+          },
+          {
+            "type": "type_arrpointer",
+            "named": true
+          },
+          {
+            "type": "type_builtin",
+            "named": true
+          },
+          {
+            "type": "type_function",
+            "named": true
+          },
+          {
+            "type": "type_pointer",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "declaration_function_parameters_list",
+    "named": true,
+    "fields": {
+      "parameter": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "declaration_named_function_parameter",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "declaration_link_file_directive",
+    "named": true,
+    "fields": {
+      "path": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "declaration_link_flags_directive",
+    "named": true,
+    "fields": {
+      "flags": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_array_string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "declaration_link_force_file_directive",
+    "named": true,
+    "fields": {
+      "path": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "declaration_link_path_directive",
+    "named": true,
+    "fields": {
+      "path": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "declaration_named_function_parameter",
+    "named": true,
+    "fields": {
+      "default_value": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "<expression>",
+            "named": false
+          },
+          {
+            "type": "<literal>",
+            "named": false
+          },
+          {
+            "type": "expression_binary",
+            "named": true
+          },
+          {
+            "type": "expression_function_call",
+            "named": true
+          },
+          {
+            "type": "expression_parenthesized",
+            "named": true
+          },
+          {
+            "type": "expression_unary",
+            "named": true
+          },
+          {
+            "type": "literal_array",
+            "named": true
+          },
+          {
+            "type": "literal_bool",
+            "named": true
+          },
+          {
+            "type": "literal_float",
+            "named": true
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "literal_integer",
+            "named": true
+          },
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      },
+      "is_const": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "const",
+            "named": false
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_identifier",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<type>",
+            "named": false
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "type_array",
+            "named": true
+          },
+          {
+            "type": "type_arrpointer",
+            "named": true
+          },
+          {
+            "type": "type_builtin",
+            "named": true
+          },
+          {
+            "type": "type_function",
+            "named": true
+          },
+          {
+            "type": "type_pointer",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "declaration_new_type",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_identifier",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<type>",
+            "named": false
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "type_array",
+            "named": true
+          },
+          {
+            "type": "type_arrpointer",
+            "named": true
+          },
+          {
+            "type": "type_builtin",
+            "named": true
+          },
+          {
+            "type": "type_function",
+            "named": true
+          },
+          {
+            "type": "type_pointer",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "declaration_normal_function",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "statement_block",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_identifier",
+            "named": true
+          }
+        ]
+      },
+      "parameters": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "declaration_function_parameters_list",
+            "named": true
+          }
+        ]
+      },
+      "return_type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<type>",
+            "named": false
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "type_array",
+            "named": true
+          },
+          {
+            "type": "type_arrpointer",
+            "named": true
+          },
+          {
+            "type": "type_builtin",
+            "named": true
+          },
+          {
+            "type": "type_function",
+            "named": true
+          },
+          {
+            "type": "type_pointer",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "declaration_variable",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_identifier",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "<type>",
+            "named": false
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "type_array",
+            "named": true
+          },
+          {
+            "type": "type_arrpointer",
+            "named": true
+          },
+          {
+            "type": "type_builtin",
+            "named": true
+          },
+          {
+            "type": "type_function",
+            "named": true
+          },
+          {
+            "type": "type_pointer",
+            "named": true
+          }
+        ]
+      },
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<expression>",
+            "named": false
+          },
+          {
+            "type": "<literal>",
+            "named": false
+          },
+          {
+            "type": "expression_binary",
+            "named": true
+          },
+          {
+            "type": "expression_function_call",
+            "named": true
+          },
+          {
+            "type": "expression_parenthesized",
+            "named": true
+          },
+          {
+            "type": "expression_unary",
+            "named": true
+          },
+          {
+            "type": "literal_array",
+            "named": true
+          },
+          {
+            "type": "literal_bool",
+            "named": true
+          },
+          {
+            "type": "literal_float",
+            "named": true
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "literal_integer",
+            "named": true
+          },
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "expression_binary",
+    "named": true,
+    "fields": {
+      "left": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<expression>",
+            "named": false
+          },
+          {
+            "type": "<literal>",
+            "named": false
+          },
+          {
+            "type": "expression_binary",
+            "named": true
+          },
+          {
+            "type": "expression_function_call",
+            "named": true
+          },
+          {
+            "type": "expression_parenthesized",
+            "named": true
+          },
+          {
+            "type": "expression_unary",
+            "named": true
+          },
+          {
+            "type": "literal_array",
+            "named": true
+          },
+          {
+            "type": "literal_bool",
+            "named": true
+          },
+          {
+            "type": "literal_float",
+            "named": true
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "literal_integer",
+            "named": true
+          },
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      },
+      "operator": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "!=",
+            "named": false
+          },
+          {
+            "type": "%",
+            "named": false
+          },
+          {
+            "type": "&",
+            "named": false
+          },
+          {
+            "type": "&&",
+            "named": false
+          },
+          {
+            "type": "*",
+            "named": false
+          },
+          {
+            "type": "+",
+            "named": false
+          },
+          {
+            "type": "-",
+            "named": false
+          },
+          {
+            "type": "/",
+            "named": false
+          },
+          {
+            "type": "<",
+            "named": false
+          },
+          {
+            "type": "<<",
+            "named": false
+          },
+          {
+            "type": "<=",
+            "named": false
+          },
+          {
+            "type": "==",
+            "named": false
+          },
+          {
+            "type": ">",
+            "named": false
+          },
+          {
+            "type": ">=",
+            "named": false
+          },
+          {
+            "type": ">>",
+            "named": false
+          },
+          {
+            "type": "^",
+            "named": false
+          },
+          {
+            "type": "|",
+            "named": false
+          },
+          {
+            "type": "||",
+            "named": false
+          }
+        ]
+      },
+      "right": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<expression>",
+            "named": false
+          },
+          {
+            "type": "<literal>",
+            "named": false
+          },
+          {
+            "type": "expression_binary",
+            "named": true
+          },
+          {
+            "type": "expression_function_call",
+            "named": true
+          },
+          {
+            "type": "expression_parenthesized",
+            "named": true
+          },
+          {
+            "type": "expression_unary",
+            "named": true
+          },
+          {
+            "type": "literal_array",
+            "named": true
+          },
+          {
+            "type": "literal_bool",
+            "named": true
+          },
+          {
+            "type": "literal_float",
+            "named": true
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "literal_integer",
+            "named": true
+          },
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "expression_function_call",
+    "named": true,
+    "fields": {
+      "arguments": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "expression_function_call_arguments_list",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "expression_function_call_arguments_list",
+    "named": true,
+    "fields": {
+      "arguement": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "<expression>",
+            "named": false
+          },
+          {
+            "type": "<literal>",
+            "named": false
+          },
+          {
+            "type": "expression_binary",
+            "named": true
+          },
+          {
+            "type": "expression_function_call",
+            "named": true
+          },
+          {
+            "type": "expression_parenthesized",
+            "named": true
+          },
+          {
+            "type": "expression_unary",
+            "named": true
+          },
+          {
+            "type": "literal_array",
+            "named": true
+          },
+          {
+            "type": "literal_bool",
+            "named": true
+          },
+          {
+            "type": "literal_float",
+            "named": true
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "literal_integer",
+            "named": true
+          },
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "expression_parenthesized",
+    "named": true,
+    "fields": {
+      "expression": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<expression>",
+            "named": false
+          },
+          {
+            "type": "<literal>",
+            "named": false
+          },
+          {
+            "type": "expression_binary",
+            "named": true
+          },
+          {
+            "type": "expression_function_call",
+            "named": true
+          },
+          {
+            "type": "expression_parenthesized",
+            "named": true
+          },
+          {
+            "type": "expression_unary",
+            "named": true
+          },
+          {
+            "type": "literal_array",
+            "named": true
+          },
+          {
+            "type": "literal_bool",
+            "named": true
+          },
+          {
+            "type": "literal_float",
+            "named": true
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "literal_integer",
+            "named": true
+          },
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "expression_unary",
+    "named": true,
+    "fields": {
+      "operand": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<expression>",
+            "named": false
+          },
+          {
+            "type": "<literal>",
+            "named": false
+          },
+          {
+            "type": "expression_binary",
+            "named": true
+          },
+          {
+            "type": "expression_function_call",
+            "named": true
+          },
+          {
+            "type": "expression_parenthesized",
+            "named": true
+          },
+          {
+            "type": "expression_unary",
+            "named": true
+          },
+          {
+            "type": "literal_array",
+            "named": true
+          },
+          {
+            "type": "literal_bool",
+            "named": true
+          },
+          {
+            "type": "literal_float",
+            "named": true
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "literal_integer",
+            "named": true
+          },
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      },
+      "operator": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "!",
+            "named": false
+          },
+          {
+            "type": "&",
+            "named": false
+          },
+          {
+            "type": "*",
+            "named": false
+          },
+          {
+            "type": "+",
+            "named": false
+          },
+          {
+            "type": "-",
+            "named": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "literal_array",
+    "named": true,
+    "fields": {
+      "element": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "<expression>",
+            "named": false
+          },
+          {
+            "type": "<literal>",
+            "named": false
+          },
+          {
+            "type": "expression_binary",
+            "named": true
+          },
+          {
+            "type": "expression_function_call",
+            "named": true
+          },
+          {
+            "type": "expression_parenthesized",
+            "named": true
+          },
+          {
+            "type": "expression_unary",
+            "named": true
+          },
+          {
+            "type": "literal_array",
+            "named": true
+          },
+          {
+            "type": "literal_bool",
+            "named": true
+          },
+          {
+            "type": "literal_float",
+            "named": true
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "literal_integer",
+            "named": true
+          },
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "literal_array_string",
+    "named": true,
+    "fields": {
+      "element": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "literal_bool",
+    "named": true,
+    "fields": {
+      "is_false": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "false",
+            "named": false
+          }
+        ]
+      },
+      "is_true": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "true",
+            "named": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "literal_float",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "literal_integer",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "literal_string",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "source_file",
+    "named": true,
+    "root": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "declaration_alias_type",
+          "named": true
+        },
+        {
+          "type": "declaration_constant",
+          "named": true
+        },
+        {
+          "type": "declaration_extern_function",
+          "named": true
+        },
+        {
+          "type": "declaration_link_file_directive",
+          "named": true
+        },
+        {
+          "type": "declaration_link_flags_directive",
+          "named": true
+        },
+        {
+          "type": "declaration_link_force_file_directive",
+          "named": true
+        },
+        {
+          "type": "declaration_link_path_directive",
+          "named": true
+        },
+        {
+          "type": "declaration_new_type",
+          "named": true
+        },
+        {
+          "type": "declaration_normal_function",
+          "named": true
+        },
+        {
+          "type": "declaration_variable",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "statement_assign",
+    "named": true,
+    "fields": {
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<expression>",
+            "named": false
+          },
+          {
+            "type": "<literal>",
+            "named": false
+          },
+          {
+            "type": "expression_binary",
+            "named": true
+          },
+          {
+            "type": "expression_function_call",
+            "named": true
+          },
+          {
+            "type": "expression_parenthesized",
+            "named": true
+          },
+          {
+            "type": "expression_unary",
+            "named": true
+          },
+          {
+            "type": "literal_array",
+            "named": true
+          },
+          {
+            "type": "literal_bool",
+            "named": true
+          },
+          {
+            "type": "literal_float",
+            "named": true
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "literal_integer",
+            "named": true
+          },
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      },
+      "variable_name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "statement_block",
+    "named": true,
+    "fields": {
+      "statements": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "statement_assign",
+            "named": true
+          },
+          {
+            "type": "statement_block",
+            "named": true
+          },
+          {
+            "type": "statement_constant_definition",
+            "named": true
+          },
+          {
+            "type": "statement_function_call",
+            "named": true
+          },
+          {
+            "type": "statement_return",
+            "named": true
+          },
+          {
+            "type": "statement_variable_definition",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "statement_constant_definition",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_identifier",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "<type>",
+            "named": false
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "type_array",
+            "named": true
+          },
+          {
+            "type": "type_arrpointer",
+            "named": true
+          },
+          {
+            "type": "type_builtin",
+            "named": true
+          },
+          {
+            "type": "type_function",
+            "named": true
+          },
+          {
+            "type": "type_pointer",
+            "named": true
+          }
+        ]
+      },
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<expression>",
+            "named": false
+          },
+          {
+            "type": "<literal>",
+            "named": false
+          },
+          {
+            "type": "expression_binary",
+            "named": true
+          },
+          {
+            "type": "expression_function_call",
+            "named": true
+          },
+          {
+            "type": "expression_parenthesized",
+            "named": true
+          },
+          {
+            "type": "expression_unary",
+            "named": true
+          },
+          {
+            "type": "literal_array",
+            "named": true
+          },
+          {
+            "type": "literal_bool",
+            "named": true
+          },
+          {
+            "type": "literal_float",
+            "named": true
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "literal_integer",
+            "named": true
+          },
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "statement_function_call",
+    "named": true,
+    "fields": {
+      "arguments": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "expression_function_call_arguments_list",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "statement_return",
+    "named": true,
+    "fields": {
+      "expression": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "<expression>",
+            "named": false
+          },
+          {
+            "type": "<literal>",
+            "named": false
+          },
+          {
+            "type": "expression_binary",
+            "named": true
+          },
+          {
+            "type": "expression_function_call",
+            "named": true
+          },
+          {
+            "type": "expression_parenthesized",
+            "named": true
+          },
+          {
+            "type": "expression_unary",
+            "named": true
+          },
+          {
+            "type": "literal_array",
+            "named": true
+          },
+          {
+            "type": "literal_bool",
+            "named": true
+          },
+          {
+            "type": "literal_float",
+            "named": true
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "literal_integer",
+            "named": true
+          },
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "statement_variable_definition",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_identifier",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "<type>",
+            "named": false
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "type_array",
+            "named": true
+          },
+          {
+            "type": "type_arrpointer",
+            "named": true
+          },
+          {
+            "type": "type_builtin",
+            "named": true
+          },
+          {
+            "type": "type_function",
+            "named": true
+          },
+          {
+            "type": "type_pointer",
+            "named": true
+          }
+        ]
+      },
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<expression>",
+            "named": false
+          },
+          {
+            "type": "<literal>",
+            "named": false
+          },
+          {
+            "type": "expression_binary",
+            "named": true
+          },
+          {
+            "type": "expression_function_call",
+            "named": true
+          },
+          {
+            "type": "expression_parenthesized",
+            "named": true
+          },
+          {
+            "type": "expression_unary",
+            "named": true
+          },
+          {
+            "type": "literal_array",
+            "named": true
+          },
+          {
+            "type": "literal_bool",
+            "named": true
+          },
+          {
+            "type": "literal_float",
+            "named": true
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "literal_integer",
+            "named": true
+          },
+          {
+            "type": "literal_string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "type_array",
+    "named": true,
+    "fields": {
+      "element_type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<type>",
+            "named": false
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "type_array",
+            "named": true
+          },
+          {
+            "type": "type_arrpointer",
+            "named": true
+          },
+          {
+            "type": "type_builtin",
+            "named": true
+          },
+          {
+            "type": "type_function",
+            "named": true
+          },
+          {
+            "type": "type_pointer",
+            "named": true
+          }
+        ]
+      },
+      "size": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "literal_integer",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "type_arrpointer",
+    "named": true,
+    "fields": {
+      "element_type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<type>",
+            "named": false
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "type_array",
+            "named": true
+          },
+          {
+            "type": "type_arrpointer",
+            "named": true
+          },
+          {
+            "type": "type_builtin",
+            "named": true
+          },
+          {
+            "type": "type_function",
+            "named": true
+          },
+          {
+            "type": "type_pointer",
+            "named": true
+          }
+        ]
+      },
+      "is_const": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "const",
+            "named": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "type_builtin",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "type_function",
+    "named": true,
+    "fields": {
+      "parameters": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "type_function_parameter_list",
+            "named": true
+          }
+        ]
+      },
+      "return_type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<type>",
+            "named": false
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "type_array",
+            "named": true
+          },
+          {
+            "type": "type_arrpointer",
+            "named": true
+          },
+          {
+            "type": "type_builtin",
+            "named": true
+          },
+          {
+            "type": "type_function",
+            "named": true
+          },
+          {
+            "type": "type_pointer",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "type_function_parameter_list",
+    "named": true,
+    "fields": {
+      "parameter_type": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "<type>",
+            "named": false
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "type_array",
+            "named": true
+          },
+          {
+            "type": "type_arrpointer",
+            "named": true
+          },
+          {
+            "type": "type_builtin",
+            "named": true
+          },
+          {
+            "type": "type_function",
+            "named": true
+          },
+          {
+            "type": "type_pointer",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "type_pointer",
+    "named": true,
+    "fields": {
+      "element_type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "<type>",
+            "named": false
+          },
+          {
+            "type": "literal_identifier",
+            "named": true
+          },
+          {
+            "type": "type_array",
+            "named": true
+          },
+          {
+            "type": "type_arrpointer",
+            "named": true
+          },
+          {
+            "type": "type_builtin",
+            "named": true
+          },
+          {
+            "type": "type_function",
+            "named": true
+          },
+          {
+            "type": "type_pointer",
+            "named": true
+          }
+        ]
+      },
+      "is_const": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "const",
+            "named": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "!",
+    "named": false
+  },
+  {
+    "type": "!=",
+    "named": false
+  },
+  {
+    "type": "\"",
+    "named": false
+  },
+  {
+    "type": "%",
+    "named": false
+  },
+  {
+    "type": "&",
+    "named": false
+  },
+  {
+    "type": "&&",
+    "named": false
+  },
+  {
+    "type": "(",
+    "named": false
+  },
+  {
+    "type": ")",
+    "named": false
+  },
+  {
+    "type": "*",
+    "named": false
+  },
+  {
+    "type": "+",
+    "named": false
+  },
+  {
+    "type": ",",
+    "named": false
+  },
+  {
+    "type": "-",
+    "named": false
+  },
+  {
+    "type": "->",
+    "named": false
+  },
+  {
+    "type": "/",
+    "named": false
+  },
+  {
+    "type": ";",
+    "named": false
+  },
+  {
+    "type": "<",
+    "named": false
+  },
+  {
+    "type": "<-",
+    "named": false
+  },
+  {
+    "type": "<<",
+    "named": false
+  },
+  {
+    "type": "<=",
+    "named": false
+  },
+  {
+    "type": "<declaration>",
+    "named": false
+  },
+  {
+    "type": "<expression>",
+    "named": false
+  },
+  {
+    "type": "<literal>",
+    "named": false
+  },
+  {
+    "type": "<type>",
+    "named": false
+  },
+  {
+    "type": "==",
+    "named": false
+  },
+  {
+    "type": ">",
+    "named": false
+  },
+  {
+    "type": ">=",
+    "named": false
+  },
+  {
+    "type": ">>",
+    "named": false
+  },
+  {
+    "type": "[",
+    "named": false
+  },
+  {
+    "type": "]",
+    "named": false
+  },
+  {
+    "type": "^",
+    "named": false
+  },
+  {
+    "type": "bool",
+    "named": false
+  },
+  {
+    "type": "comment_block",
+    "named": true,
+    "extra": true
+  },
+  {
+    "type": "comment_line",
+    "named": true,
+    "extra": true
+  },
+  {
+    "type": "const",
+    "named": false
+  },
+  {
+    "type": "extern",
+    "named": false
+  },
+  {
+    "type": "f16",
+    "named": false
+  },
+  {
+    "type": "f32",
+    "named": false
+  },
+  {
+    "type": "f64",
+    "named": false
+  },
+  {
+    "type": "false",
+    "named": false
+  },
+  {
+    "type": "file",
+    "named": false
+  },
+  {
+    "type": "flags",
+    "named": false
+  },
+  {
+    "type": "fn",
+    "named": false
+  },
+  {
+    "type": "i128",
+    "named": false
+  },
+  {
+    "type": "i16",
+    "named": false
+  },
+  {
+    "type": "i32",
+    "named": false
+  },
+  {
+    "type": "i64",
+    "named": false
+  },
+  {
+    "type": "i8",
+    "named": false
+  },
+  {
+    "type": "int",
+    "named": false
+  },
+  {
+    "type": "link",
+    "named": false
+  },
+  {
+    "type": "literal_identifier",
+    "named": true
+  },
+  {
+    "type": "path",
+    "named": false
+  },
+  {
+    "type": "return",
+    "named": false
+  },
+  {
+    "type": "true",
+    "named": false
+  },
+  {
+    "type": "type",
+    "named": false
+  },
+  {
+    "type": "u128",
+    "named": false
+  },
+  {
+    "type": "u16",
+    "named": false
+  },
+  {
+    "type": "u32",
+    "named": false
+  },
+  {
+    "type": "u64",
+    "named": false
+  },
+  {
+    "type": "u8",
+    "named": false
+  },
+  {
+    "type": "uint",
+    "named": false
+  },
+  {
+    "type": "var",
+    "named": false
+  },
+  {
+    "type": "void",
+    "named": false
+  },
+  {
+    "type": "{",
+    "named": false
+  },
+  {
+    "type": "|",
+    "named": false
+  },
+  {
+    "type": "||",
+    "named": false
+  },
+  {
+    "type": "}",
+    "named": false
+  }
+]

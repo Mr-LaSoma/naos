@@ -11,7 +11,7 @@
     "strict": true,
     "skipLibCheck": true,
     "rootDir": "./grammar",
-    "outDir": "./build"
+    "outDir": "./.tsbuild"
   },
   "include": [
     "grammar/**/*.ts"

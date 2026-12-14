@@ -4,8 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "build": "tsc && tree-sitter generate build/grammar.js",
-    "test": "npm run build && tree-sitter test"
+    "build": "tsc && tree-sitter generate .tsbuild/grammar.js -o src",
+    "test": "npm run build && tree-sitter test",
+    "parse": "npm run build && tree-sitter parse"
   },
   "keywords": [],
   "author": "",
