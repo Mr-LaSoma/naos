@@ -117,3 +117,98 @@ func (fd *FunctionDeclaration) String() string {
 		fd.ReturnType.String(), fd.Body.String(),
 	)
 }
+
+// ExternDeclaration is the AST [Declaration] to define
+// an function defined in an external file ('CName').
+type ExternDeclaration struct {
+	EmbeddedNode
+	EName      string
+	Name       string
+	Parameters []*FunctionParameter
+	ReturnType Type
+}
+
+func (ed *ExternDeclaration) Declaration()   {}
+func (ed *ExternDeclaration) TSName() string { return "declaration_extern_function" }
+func (ed *ExternDeclaration) String() string {
+	var sb strings.Builder
+	for i, p := range ed.Parameters {
+		if i != 0 {
+			sb.WriteString("; ")
+		}
+		sb.WriteString(p.String())
+	}
+	ename := ""
+	if ed.EName != "" {
+		ename = fmt.Sprintf("%q ", ed.EName)
+	}
+	return fmt.Sprintf(
+		"extern %sfn %s(%s) -> %s;",
+		ename, ed.Name, sb.String(), ed.ReturnType.String(),
+	)
+}
+
+// +----------------------+
+// | Linking declarations |
+// +----------------------+
+
+// LinkDeclType separates the different [LinkDeclaration]s
+// in different usage and utilities, this is used to unite
+// the different [Declaration]s.
+type LinkDeclType int
+
+const (
+	LinkFile LinkDeclType = iota
+	LinkFileForce
+	LinkPath
+	LinkFlags
+)
+
+// LinkDeclaration is the AST [Declaration] used
+// to handle all of different link declarations and instructions
+// inside the code.
+type LinkDeclaration struct {
+	EmbeddedNode
+	Kind  LinkDeclType
+	File  string
+	Path  string
+	Flags []string
+}
+
+func (ld *LinkDeclaration) Declaration() {}
+func (ld *LinkDeclaration) TSName() string {
+	switch ld.Kind {
+	case LinkFile:
+		return "declaration_link_file_directive"
+	case LinkFileForce:
+		return "declaration_link_force_file_directive"
+	case LinkPath:
+		return "declaration_link_path_directive"
+	case LinkFlags:
+		return "declaration_link_flags_directive"
+	}
+	panic("invalid link declaration")
+}
+
+func (ld *LinkDeclaration) String() string {
+	switch ld.Kind {
+	case LinkFile:
+		return fmt.Sprintf("link %q;", ld.File)
+	case LinkFileForce:
+		return fmt.Sprintf("link file %q;", ld.File)
+	case LinkPath:
+		return fmt.Sprintf("link path %q;", ld.Path)
+	case LinkFlags:
+		var sb strings.Builder
+		sb.WriteString("link flag [")
+		for i, f := range ld.Flags {
+			if i != 0 {
+				sb.WriteString(", ")
+			}
+			fmt.Fprintf(&sb, "%q", f)
+		}
+		sb.WriteString("];")
+		return sb.String()
+	}
+	panic("invalid link declaration")
+}

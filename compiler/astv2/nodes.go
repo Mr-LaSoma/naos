@@ -1,6 +1,18 @@
 package astv2
 
-import "github.com/Mr-LaSoma/naos-scuola/diag"
+import (
+	"reflect"
+	"strings"
+
+	"github.com/Mr-LaSoma/naos-scuola/diag"
+)
+
+var (
+	DeclarationType = reflect.TypeFor[Declaration]()
+	StatementType   = reflect.TypeFor[Declaration]()
+	ExpressionType  = reflect.TypeFor[Declaration]()
+	TypeType        = reflect.TypeFor[Declaration]()
+)
 
 // +------+
 // | Node |
@@ -24,6 +36,25 @@ type EmbeddedNode struct {
 // Span is the common implementation of the [EmbeddedNode] for
 // every other [Node] inside the AST tree.
 func (n EmbeddedNode) Span() diag.Span { return n.Span_ }
+
+// File is the AST Root [Node] and contains all the code
+// [Declaration]s.
+type File struct {
+	EmbeddedNode
+	Path         string
+	Declarations []Declaration
+}
+
+func (f *File) String() string {
+	var sb strings.Builder
+	for i, d := range f.Declarations {
+		if i != 0 {
+			sb.WriteRune('\n')
+		}
+		sb.WriteString(d.String())
+	}
+	return sb.String()
+}
 
 // +----------+
 // | SubNodes |
