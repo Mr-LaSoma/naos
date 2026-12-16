@@ -1,8 +1,33 @@
-type type <= int;
+link "server.c";
 
-fn test() -> type {}
+extern avvia_server(votaA fn() -> int, votaB fn() -> int) -> void;
+
+var contatoreA <- 0;
+var contatoreB <- 0;
+
+fn vota_a() -> int {
+    contatoreA <- contatoreA + 1;
+    return contatoreA;
+}
+
+fn vota_b() -> int {
+    contatoreB <- contatoreB + 1;
+    return contatoreB;
+}
+
+fn vincitore() -> bool {
+    var vinceA <- contatoreA > contatoreB;
+    var vinceB <- contatoreB > contatoreA;
+}
+
+fn percentuale() -> int {
+    var totaleVoti = contatoreA + contatoreB;
+
+    var perA <- (contatoreA / totaleVoti) * 100;
+    var perB <- (contatoreB / totaleVoti) * 100;
+}
 
 fn main() -> int {
-    test();
+    avvia_server(vota_a, vota_b);
     return 0;
 }
