@@ -5,7 +5,7 @@ import "strings"
 // BlockStatement is the AST [Statement] that contains all
 // other statements inside of a function.
 type BlockStatement struct {
-	EmbeddedNode
+	embeddedNode
 	Statements []Statement
 }
 

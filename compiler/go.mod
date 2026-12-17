@@ -1,6 +1,6 @@
 module github.com/Mr-LaSoma/naos-scuola
 
-go 1.26.0
+go 1.27.0
 
 require (
 	github.com/llir/llvm v0.3.6

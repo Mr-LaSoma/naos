@@ -29,18 +29,18 @@ type Node interface {
 // EmbeddedNode is the embedded struct of every AST [Node].
 // It carries the [diag.Source] [diag.Span] and implements the [Node] interface
 // [Node.Span] method.
-type EmbeddedNode struct {
+type embeddedNode struct {
 	Span_ diag.Span
 }
 
 // Span is the common implementation of the [EmbeddedNode] for
 // every other [Node] inside the AST tree.
-func (n EmbeddedNode) Span() diag.Span { return n.Span_ }
+func (n embeddedNode) Span() diag.Span { return n.Span_ }
 
 // File is the AST Root [Node] and contains all the code
 // [Declaration]s.
 type File struct {
-	EmbeddedNode
+	embeddedNode
 	Path         string
 	Declarations []Declaration
 }

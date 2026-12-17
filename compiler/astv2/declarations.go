@@ -17,7 +17,7 @@ import (
 //
 // NOTE: this already embeds [EmbeddedNode]
 type commonVariableDeclaration struct {
-	EmbeddedNode
+	embeddedNode
 	Name  string
 	Type  Type
 	Value Expression
@@ -57,6 +57,37 @@ func (cd *ConstDeclaration) String() string {
 	return "const " + cd.commonVariableDeclaration.String()
 }
 
+// +--------------------+
+// | Types declarations |
+// +--------------------+
+
+// TypeDeclaration is the AST [Declaration] used to
+// handle type declarations.
+//
+// NOTE: this handles both alias and new types declarations
+type TypeDeclaration struct {
+	embeddedNode
+	Name  string
+	Type  Type
+	Alias bool
+}
+
+func (td *TypeDeclaration) Declaration() {}
+func (td *TypeDeclaration) TSName() string {
+	if td.Alias {
+		return "declaration_alias_type"
+	}
+	return "declaration_new_type"
+}
+
+func (td *TypeDeclaration) String() string {
+	op := "<="
+	if td.Alias {
+		op = "<-"
+	}
+	return fmt.Sprintf("type %s %s %v;", td.Name, op, td.Type)
+}
+
 // +------------------------+
 // | Functions declarations |
 // +------------------------+
@@ -66,7 +97,7 @@ func (cd *ConstDeclaration) String() string {
 //
 // NOTE: this should handle only parameters with names.
 type FunctionParameter struct {
-	EmbeddedNode
+	embeddedNode
 	Name         string
 	Type         Type
 	IsConst      bool
@@ -93,7 +124,7 @@ func (fp *FunctionParameter) String() string {
 // NOTE: this is not used for inline functions
 // literals, just for top level declarations.
 type FunctionDeclaration struct {
-	EmbeddedNode
+	embeddedNode
 	Name       string
 	Parameters []*FunctionParameter
 	ReturnType Type
@@ -121,7 +152,7 @@ func (fd *FunctionDeclaration) String() string {
 // ExternDeclaration is the AST [Declaration] to define
 // an function defined in an external file ('CName').
 type ExternDeclaration struct {
-	EmbeddedNode
+	embeddedNode
 	EName      string
 	Name       string
 	Parameters []*FunctionParameter
@@ -168,7 +199,7 @@ const (
 // to handle all of different link declarations and instructions
 // inside the code.
 type LinkDeclaration struct {
-	EmbeddedNode
+	embeddedNode
 	Kind  LinkDeclType
 	File  string
 	Path  string

@@ -18,8 +18,10 @@ export const DECLARATION_RULES = {
   _declaration_generic_variable: ($: NaosRulesContext) => seq(
     field('name', $.literal_identifier),
     optional(field('type', $._type)),
-    SYMBOLS.larrow,
-    field('value', $._expression),
+    optional(seq(
+      SYMBOLS.larrow,
+      field('value', $._expression),
+    )),
   ),
 
   /**

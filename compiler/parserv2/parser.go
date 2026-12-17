@@ -15,6 +15,7 @@ import (
 type Parser struct {
 	parser *ts.Parser
 	ctx    *diag.Ctx
+	cdecl  *ts.Node
 }
 
 // New returns a newly constructed Naos [Parser].
@@ -22,7 +23,7 @@ type Parser struct {
 // NOTE: the context can't be nil.
 func New(ctx *diag.Ctx) *Parser {
 	if ctx == nil {
-		panic("can't pass nil context to construct the parser!")
+		panic("context can't be nil")
 	}
 
 	p := ts.NewParser()
@@ -46,7 +47,7 @@ func Parse(ctx *diag.Ctx) *astv2.File {
 // NOTE: the context can't be nil.
 func (p *Parser) SetContext(ctx *diag.Ctx) {
 	if ctx == nil {
-		panic("can't pass nil context to construct the parser!")
+		panic("context can't be nil")
 	}
 
 	p.ctx = ctx
@@ -87,10 +88,12 @@ func (p *Parser) ParseFile() *astv2.File {
 	}
 
 	for _, child := range nonCommentChildrens(root) {
+		p.cdecl = child
 		if decl := p.parseDeclaration(child); decl != nil {
 			file.Declarations = append(file.Declarations, decl)
 		}
 	}
 
+	p.cdecl = nil
 	return file
 }
